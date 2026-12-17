@@ -26,16 +26,16 @@ By the end, you should be able to:
 
 ###  A/B testing
 **What is A/B testing?**  
-We compare outcomes between two conditions --- **A** (control; e.g., unrestored field edges) and **B** (treatment; e.g., hedgerows) --- to estimate a causal effect on a metric such as **species richness**.
+We compare outcomes between two conditions --- **A** (control; e.g., unrestored field edges) and **B** (treatment; e.g., hedgerows) --- to compare a metric such as **species richness**. Random assignment can support a causal interpretation. When we compare existing field sites, differences in their surroundings can also affect richness.
 
 **Design & notation.** Let groups be \(g\in\{A,B\}\). For site \(i\) in group \(g\), observe outcome \(Y_{ig}\) (e.g., Shannon diversity). A simple test statistic is the **difference in means**  
 \[
  (T_{obs})= \bar{Y}_B - \bar{Y}_A 
 \]
 
-($\bar{Y}$ denotes average, pronouced y-bar)
+($\bar{Y}$ denotes average, pronounced y-bar)
 
-**Randomization/permutation test.** To obtain a finite-sample null without distributional assumptions:
+**Randomization/permutation test.** Under the null, the labels we shuffle must be exchangeable. For example, if treatment was assigned within pairs of fields, either field in each pair could have received it.
 
 1. Compute the observed statistic ($T_{obs}$)  
 
@@ -43,11 +43,11 @@ We compare outcomes between two conditions --- **A** (control; e.g., unrestored 
 
 3. Recompute ($t_{sim}$) for each shuffle to form the **empirical null**, $T_{sim}$ 
 
-4. The **two-sided p-value** is: `sum(abs(tsim) >= abs(Tobs))/nsim` or equivalently `mean(abs(T_perm) >= abs(T_obs))` (HINT: maybe it would be useful to write a function to use this euqation over and over again).
+4. For randomly drawn shuffles, calculate the two-sided p-value as `(1 + sum(abs(T_sim) >= abs(T_obs))) / (1 + length(T_sim))`. The extra one counts the observed arrangement. With 99 shuffles, even a result beyond every shuffled value gives `1/100` [@PhipsonSmyth2010].
 
-**Blocking and paired designs.** If sites are naturally paired (e.g., each hedgerow matched to a nearby control) or sampled across **years**, compute the statistic **within block/year**, then average across blocks. Permute **within** each block/year to preserve structure.
+**Blocking and paired designs.** If sites are naturally paired (e.g., each hedgerow matched to a nearby control) or sampled across **years**, compute the statistic **within block/year**, then average across blocks. Keep each treatment assignment together. For example, swap labels within matched pairs, and if a site has a single treatment across several years, move its whole time series together.
 
-```{r child="demos/04-demo-abtest-co2.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/04-demo-abtest-co2.Rmd", echo=TRUE, error=TRUE}
 ```
 
 
@@ -57,10 +57,10 @@ We compare outcomes between two conditions --- **A** (control; e.g., unrestored 
 **Richness (S or $^0$𝐷 )**
 
 - Use when: You care about how many species (checklists, conservation targets for rarity).
-- Emphasizes: Rare species heavily.
-- Caveat: Very sensitive to sampling; always pair with rarefaction (simulate the hypothetical true richness based on species accumulation with survey effort) estimators or sample-coverage standardization.
+- Counts each detected species once, whether you saw it once or fifty times.
+- Caveat: Longer surveys often detect more species. Rarefaction lets us compare expected richness at a common sampling effort.
 
-**Shannon **
+**Shannon**
 
 - \(H'=-\sum_i p_i\ln p_i\) [@Shannon1948]
 - Use when: You want a balance of richness and evenness; you care about “typical” species.
@@ -69,13 +69,13 @@ We compare outcomes between two conditions --- **A** (control; e.g., unrestored 
 **Simpson**
 
 - \(1-\sum_i p_i^2\) [@Simpson1949]
-- Inverse Simpson $^2$𝐷=1/(\sum_i p_i^2\)
+- Inverse Simpson \(^{2}D=1/\sum_i p_i^2\)
 - Use when: You care about dominance/common species. 
 - Emphasizes: Down-weights rare species strongly.
 
 **Hill numbers** 
 
-We report Hill numbers to keep units in *effective species*:
+Hill numbers express diversity as the number of equally common species that would give the same value [@Hill1973]. Here \(p_i\) is the proportion of individuals belonging to species \(i\).
 
 - \(^{0}D\): richness (S)
 - \(^{1}D = \exp(H')\): effective species corresponding to Shannon
@@ -90,7 +90,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 
 **Common trait diversity metrics**
 
-- **Functional richness (FRic)** — volume of trait space occupied (convex hull) [@Villeger2008]. Usually trivially related to species richness ($\alpha$ diversity).
+- **Functional richness (FRic)** — volume of trait space occupied (convex hull) [@Villeger2008]. Often increases with species richness ($\alpha$ diversity).
 - **Functional evenness (FEve)** — how evenly abundances are distributed in trait space [@Villeger2008].  
 
 ![High Feve](fig/funcDiv/FEven_high.png){width=65%}
@@ -103,7 +103,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 
 ![Low FDiv](fig/funcDiv/FDiv_low.png){width=65%}
 
-- **Functional dispersion (FDis)** / **Rao’s Q** — mean distance of individuals/species to the trait centroid [@Laliberte2010; @Rao1982]. Can be thought of as Functional richness but standardized for species richness.
+- **Functional dispersion (FDis)** is the average distance to the community’s trait centroid, weighted by relative abundance. **Rao’s Q** uses the trait distance between two randomly drawn individuals [@Laliberte2010; @Rao1982].
 
 ![High FDis](fig/funcDiv/Fdis_high.png){width=65%}
 
@@ -125,7 +125,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 Traditional calculation: 
 
   1. **Multiplicative** [@Whittaker1972]: \(\beta_W = \dfrac{\gamma}{\bar{\alpha}}\) 
-  2. Additive: \(\gamma - \bar{\alpha}\)).  
+  2. Additive: \(\gamma - \bar{\alpha}\).
 
 **Community Nestedness vs. Turnover (Replacement)**
 
@@ -135,9 +135,9 @@ Traditional calculation:
   - Partitioning \(\beta\) into **turnover vs. nestedness** components clarifies processes [@Baselga2010].
 
 **Why it matters**  
-- If patterns are **nested**, filters or gradients produce orderly species loss.  
+- If communities are **nested**, ask whether a gradient could explain why some sites hold a subset of the species found at others.
 - If patterns show **turnover**, environments/resources are heterogeneous; restoration may create distinct assemblages.  
-- Elevated β with little nestedness \(\Rightarrow\) **replacement** is the dominant driver.
+- Use a turnover–nestedness partition to quantify the contribution of replacement to dissimilarity [@Baselga2010].
 
 
 ![Beta diversity from nestedness](fig/funcDiv/BetaDiversity_Partition_nest.png){width=65%}
@@ -147,7 +147,7 @@ Traditional calculation:
 
 **Multivariate dispersion workflow**
 
-1. Compute a site-by-site dissimilarity matrix (e.g., Bray–Curtis for abundance).[@Anderson2006]
+1. Compute a site-by-site dissimilarity matrix (e.g., Bray–Curtis for abundance) [@Anderson2006].
 
 ![Dissimilarity matrix](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-00.png){width=65%}
 
@@ -156,32 +156,38 @@ Traditional calculation:
 ![PCoa](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-01.png){width=65%}
 
 
-3. Compute distances of sites to their **group centroid** in the full positive-eigenvalue space.
+3. Compute distances of sites to their **group centroid** using the ordination coordinates.
 
 ![Group centroids boxplot](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-02.png){width=65%}
 
 
-4. Compare mean distances among groups via permutations of group labels (betadisper).
+4. Compare mean distances among groups with a permutation test (`vegan::permutest` on the `betadisper` result).
 
 ![Permutation](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-03.png){width=65%}
 
 
-**What's a dissimilarly matrix?**
-A **dissimilarity matrix** (aka distance matrix) stores **pairwise differences** among *n* sites. It is an *n × n* square matrix with:
+**What’s a dissimilarity matrix?**
 
-- **Zero diagonal**: distance of each site to itself is 0.  
-- **Symmetry**: \(d(i,j) = d(j,i)\).  
-- **Scale**: often in \([0,1]\) for indices like **Bray–Curtis** (0 = identical, 1 = completely different).
+Suppose you net ten bees at each of three field margins with the same sampling effort. Before calculating anything, decide which two margins have the most similar mix of bees.
 
-We measure abundance of three bee species at three sites:
+```{r field-margin-sample}
+bee_counts <- rbind("Bombus vosnesenskii" = c(5, 0, 2),
+                    "Halictus ligatus" = c(3, 4, 1),
+                    "Apis mellifera" = c(2, 6, 7))
+colnames(bee_counts) <- c("Site 1", "Site 2", "Site 3")
+```
 
-| Species | Site1 | Site2 | Site3 |
-|:-------:|:-----:|:-----:|:-----:|
-| Bee_A   |   5   |   0   |   2   |
-| Bee_B   |   3   |   4   |   1   |
-| Bee_C   |   2   |   6   |   7   |
+```{r field-margin-counts, echo=FALSE, fig.width=7, fig.height=3.6, fig.cap="Each bar is a sample of ten bees. Segment heights give the counts of each species in this hypothetical survey."}
+knitr::kable(bee_counts)
+barplot(bee_counts, col = c("#21618C", "#E9A34C", "#58866B"),
+        ylab = "Bees caught", ylim = c(0, 14), las = 1)
+legend("top", legend = rownames(bee_counts), fill = c("#21618C", "#E9A34C", "#58866B"),
+       horiz = TRUE, bty = "n", cex = 0.8)
+```
 
-We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\):
+In the table above, each column is one site. In a dissimilarity matrix, there is one row and one column per site. Its diagonal is zero because each site matches itself. The entries across the diagonal mirror one another because comparing site 1 with site 2 gives the same distance as comparing site 2 with site 1.
+
+We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\) [@BrayCurtis1957]:
 \[
 \mathrm{BC}(x,y) \;=\; \frac{\sum_i |x_i - y_i|}{\sum_i (x_i + y_i)} \,.
 \]
@@ -192,14 +198,14 @@ We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\):
 | Site2   |   0.5   |   0     |   0.3   |
 | Site3   |   0.5   |   0.3   |   0     |
 
-If you ever need to calculate dissimilarity in R, use the `vegdist` function in the package `vegan`. 
+For sites 2 and 3, the species counts differ by 2, 3, and 1 bees. Divide their sum by the 20 bees in those two samples to get 0.30. Does the smallest distance in the table match your prediction? In R, `vegan::vegdist(t(bee_counts))` makes this comparison with sites as rows.
 
 **When to use which dissimilarity?**
 
-- **Bray–Curtis** (abundances): robust, ignores joint absences, common for β‑diversity.  
+- **Bray–Curtis** (abundances) compares species counts. A species absent from both samples contributes nothing to the distance.
 - **Jaccard / Sørensen** (presence–absence): use when only detection/non-detection is reliable.  
 
-###  Biotic homgenization and traits
+###  Biotic homogenization and traits
 
 **Biotic homogenization** means communities become **more similar** over space or through time (i.e., **β‑diversity decreases**). In the hedgerow context, the hypothesis is that restoration **counteracts homogenization** by creating habitat heterogeneity that supports distinct species sets across sites.
 
@@ -215,5 +221,5 @@ If you ever need to calculate dissimilarity in R, use the `vegdist` function in 
 
 ---
 
-```{r child="labs/04-lab-hedgerows_student.Rmd", echo=FALSE, error=TRUE}
+```{r child="labs/04-lab-hedgerows_student.Rmd", echo=TRUE, error=TRUE}
 ```

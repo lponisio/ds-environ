@@ -10,9 +10,7 @@ suppressPackageStartupMessages({
 })
 ```
 
- Our goal is to reproduce the analyses in Ponisio et al. 2016, On‐farm habitat restoration counters biotic homogenization in intensively managed agriculture, [Ponisio et al. 2016](https://doi.org/10.1111/gcb.13117)
-
-Specifically, we are going to reproduce Figure 4 panels a-b, where we examine whether the bees at hedgerows (restored habitat) and controls (weedy field margins that would have a hedgerow) are random subset of the species pool.
+Do restored hedgerows and weedy field margins attract bees of different body sizes? We’ll use the specimen and trait data from the hedgerow study and compare our results with Figure 4a–b. The study randomized individuals from the regional pool. Our simpler classroom test shuffles habitat labels among sites sampled in the same year [@Ponisio2016].
 
 **Conservation/ecology Topics** 
 
@@ -32,7 +30,7 @@ Specifically, we are going to reproduce Figure 4 panels a-b, where we examine wh
 
 - AB testing, simulating the null hypothesis 
 - Calculate empirical p-values
-- Hypothesis testings: reject or accept our null hypothesis
+- Interpret the observed trait means relative to a null distribution
 
 -------------------------------
 
@@ -82,9 +80,9 @@ HINT: %in% maybe useful, or remember how to string together Booleans in 'dplyr'.
 
 ```
 
-This data include many more site treatments than we need to reproduce the publication because it includes all of the sites ever surveyed in this landscape. We don't really care about the restored sites (that is the year the hedgerow was planted so they are between a hedgerow and a control). We don't have many "natural" sites  (we couldn't find any). Forbs are hedgerows with additional forb plantings, also not what we need.  
+These data include many more site treatments than we need to reproduce the publication because it includes all of the sites ever surveyed in this landscape. We don't really care about the restored sites (that is the year the hedgerow was planted so they are between a hedgerow and a control). We don't have many "natural" sites  (we couldn't find any). Forbs are hedgerows with additional forb plantings, also not what we need.
 
-- 1c. Subset only to mature hedgerows and controls (weedy field margins). We also only care about the "hand-netted" data (the column 'NetPan') and female bees ('Sex') (male bees don't collect pollen). Do all of this subsetting in one call to filter (you will need to combine your comparisons using & or |. 
+- 1c. Keep females caught by hand net at mature hedgerows and controls. Use one call to `filter()`. Look at the values in `SiteStatus`, `NetPan`, and `Sex` first so you know how each category was recorded.
 
 Similar to before keep the name of the data the same. The publication also includes the maturing sites, but we are going to make our lives a little easier by keeping our analysis to two treatments. 
 
@@ -111,67 +109,21 @@ Next, we want to add in species traits.
 traits <- read.csv('data/bee.csv')
 ```
 
-We will often find ourselves in a situation where we want to combine two datasets by some shared column. In dyplyr, mutating joins add columns from y to x, matching observations based on the keys. There are four mutating joins: the inner join, and the three outer joins.
+Imagine netting three bees and looking up their traits. We have a size for the bumble bee, but our tiny lookup table has no size for the sweat bee.
 
-- Inner join: An inner_join() only keeps observations from x that have a matching key in y. The most important property of an inner join is that unmatched rows in either input are not included in the result, so data is dropped. 
+```{r bee-trait-join}
+catch <- data.frame(bee = c("Bombus", "Bombus", "Halictus"))
+sizes <- data.frame(bee = c("Bombus", "Osmia"), size_mm = c(4, 2))
 
-```{r}
-df1 <- data.frame(x = c(1:4, NA), y = 2)
-df2 <- data.frame(x = c(1:2), z = 3)
-head(df1)
-head(df2)
-
-inner <- inner_join(df1, df2)
-dim(inner)
-head(inner)
+inner_join(catch, sizes, by = "bee")
+left_join(catch, sizes, by = "bee")
 ```
 
-- Outer joins: The three outer joins keep observations that appear in at least one of the data frames:
-
-- A left_join() keeps all observations in x.
-
-```{r}
-df1 <- data.frame(x = c(1:100), y = 2)
-df2 <- data.frame(x = c(1:10), z = 3)
-head(df1)
-head(df2)
-
-left <- left_join(df1, df2)
-dim(left)
-head(left)
-```
-
-- A right_join() keeps all observations in y.
-
-```{r}
-df1 <- data.frame(x = c(1:100), y = 2)
-df2 <- data.frame(x = c(1:10), z = 3)
-head(df1)
-head(df2)
-
-right <- right_join(df1, df2)
-dim(right)
-head(right)
-```
-
-- A full_join() keeps all observations in x and y.
-
-```{r}
-df1 <- data.frame(x = c(1:100), y = 2)
-df2 <- data.frame(x = c(1:10, 100:200), z = 3)
-df1
-df2
-
-full <- full_join(df1, df2)
-dim(full)
-head(full)
-```
-
-Class discussion: What type of join do we want to use to to combine the individual bee data with their traits? 
+Which join keeps all three specimens? What does `NA` tell you about the sweat bee? A `right_join()` would keep every row of the size table, and a `full_join()` would keep every bee in either table. These sizes are made up for practice. In the study we’ll match on species and use intertegular distance (the distance between the wing bases) as a measure of body size.
 
 ### Question 2
 
-- 2a. Join the trait data to the individual bee data. Before joining the data, subset the trait to only the bee IDs ('GenusSpecies'), body size ('MeanITD'), floral specialization ('d').  Call the joined data spec.traits
+- 2a. Keep `GenusSpecies`, `MeanITD`, and floral specialization (`d`) from the trait table. Join by `GenusSpecies` so every specimen stays in the data. Call the result `spec.traits`.
 
 
 ```{r}
@@ -209,7 +161,7 @@ EXTRA EXTRA HINT: If you decide to use indexing, remember that when we index a 2
 
 ### Lab Question 3
 
-- 3a. Use 'group_by' and 'summarize' to calculate the average body size and specialization for each site, year, site status combination. Create a new object called sys.traits
+- 3a. Use `group_by()` and `summarize()` to calculate the average body size and specialization for each site, year, site status combination. Create a new object called `sys.traits`. Use `table(sys.traits$Year, sys.traits$SiteStatus)` to see which years include both habitats. Keep those years for the shuffle so each year contributes to both habitat means.
 
 ```{r}
 ### your code here
@@ -227,18 +179,14 @@ HINT: 'geom_histogram()' is the function that makes histograms, and it only need
 ### Specialization
 ### your code here
 ```
-- 3c. Describe what you see.
+- 3c. What does one observation in each histogram represent? Identify a range of body sizes common among the site-year means.
 -- ANSWER: 
 
 ### Demo: Do the bees at hedgerows and weedy field margins (controls) have the same distribution of traits? 
 
-- Null hypothesis: Mature hedgerows and weedy field margins (controls) support bees with similar traits, so the average trait values at hedgerows and controls is similar. 
-- Alternative hypothesis: The traits at mature hedgerows and controls are not the same. 
- a) Mature hedgerows have large bees and more specialized bees than would be expected if we were sampling randomly from the regional species pool. 
- b) Controls  have smaller bees and more generalized bees than would be expected if we were sampling randomly from the regional species pool.
+Under our classroom null, habitat labels are exchangeable among the sampled sites within a year. Each site-year keeps its measured trait means. We predict larger, more specialized bees at hedgerows and smaller, more generalized bees at controls. Decide which tail of the distribution corresponds to each prediction.
 
-
-In the study, we tested the hypothesis above by creating a null distribution of average trait values by shuffling individuals across sites within a year. This enabled us to constrain species abundance and richness at a site while changing the identity of the individuals. Creating this type of custom null model is a bit out of the scope of what we know how to do at this point in the class, so instead we will simplify our problem by shuffling the treatment columns (mature hedgerow vs. control) across sites within a year. We will then take the average trait value for the randomized data to calculate the null expectation of controls b
+Some sites were sampled in several years. Shuffling each year separately treats those site-years as independent across years. Keep that assumption in mind when comparing your classroom result with the paper.
 
 **Step 0**: Let's first try to do our randomization with 1 year of data then work out way up. 
 ```{r, eval=FALSE}
@@ -338,7 +286,7 @@ Try out your function!
 ### your code here
 ```
 
-- 5d. Last step! Run your randomization 100 times using a for loop. Similar to our above for loop, it was helpful to run the randomization once to get the format of the dataframe correct, then just rbind the rest of the iterations onto that. 
+- 5e. Last step! Run your randomization 100 times using a for loop. Similar to our above for loop, it was helpful to run the randomization once to get the format of the dataframe correct, then just rbind the rest of the iterations onto that.
 
 ```{r, message=FALSE}
 
@@ -350,15 +298,11 @@ Try out your function!
 ###  Demo: Interpreting the results
 To determine whether our randomized communities have similar trait values as our observed communities, we will calculate an empirical p-value. 
 
-Empirical p-value is calculated as the number of permutation tests with a 'more extreme' (larger or smaller, depending on the null hypothesis) observed test statistic. 
-
-In our case, our test statistic is the mean body size (MeanITD) and mean specialization (d). 
-
-We will start by calculating our observed test statistic for both traits. 
+For each habitat, compare its observed mean with one simulated mean per shuffle. Give years equal weight in both calculations, just as you did in Question 5c.
 
 ```{r, eval=FALSE}
 obs.means.yr <- sys.traits %>%
-  group_by(Year, Site, SiteStatus) %>%
+  group_by(Year, SiteStatus) %>%
   summarise(d=mean(d), 
             MeanITD = mean(MeanITD))
 
@@ -376,49 +320,23 @@ To visualize our observed data in relation to our randomized data, we will plot 
 ```{r, eval=FALSE}
 ggplot(randomized.comms, aes(x=MeanITD, fill=ShuffleSiteStatus)) +
   geom_histogram() +
-    geom_vline(obs.means,
+    geom_vline(data = obs.means,
     mapping =aes(xintercept = MeanITD, linetype = SiteStatus))
 
 ```
-Our observed data looks quite different than our randomized data! 
-
-If our null hypothesis that bees at mature hedgerows and controls have similar traits is true what is the probability we get bees as small as we did at the controls? Let's calculate that probability. We need to calculate how many times we got values equal to or more extreme than our observed value when we randomized the treatments (mature hedgerow, control) in the data.
-
-Remember that we can sum the TRUEs. 
-```{r, eval=FALSE}
-
-## The base R way
-sum(randomized.comms$MeanITD[
-  randomized.comms$ShuffleSiteStatus == "control"] <= obs.means$MeanITD[obs.means$SiteStatus == "control"])/
-  nrow(randomized.comms)
-
-## or the tidyverse way 
-subsetted.randomized <- randomized.comms %>%
-  filter(ShuffleSiteStatus == "control") %>%
-  select(MeanITD)
-
-obs.body.size <- obs.means %>%
-  filter(SiteStatus == "control") %>%
-  select(MeanITD)
-
-sum(subsetted.randomized <= obs.body.size$MeanITD)/
-  nrow(subsetted.randomized)
-```
-
-This is our empirical p-value. That is a pretty low probability that we would get our observed statistic if the null hypothesis (the traits in mature and control communities the same) was true. 
-
-We generally reject our null hypothesis if our p-value is less than 0.05.  We can therefore reject our null hypothesis. 
-
-Now for the mature communities: 
+For controls, count shuffles with a mean body size as small as the observed control mean. For hedgerows, count shuffles with a mean at least as large as the observed hedgerow mean. Include the observed arrangement once in each calculation [@PhipsonSmyth2010].
 
 ```{r, eval=FALSE}
-sum(randomized.comms$MeanITD[
-  randomized.comms$ShuffleSiteStatus == "mature"] >= obs.means$MeanITD[obs.means$SiteStatus == "mature"])/
-  nrow(randomized.comms)
+control_null <- randomized.comms$MeanITD[randomized.comms$ShuffleSiteStatus == "control"]
+control_obs <- obs.means$MeanITD[obs.means$SiteStatus == "control"]
+(1 + sum(control_null <= control_obs)) / (1 + length(control_null))
 
+mature_null <- randomized.comms$MeanITD[randomized.comms$ShuffleSiteStatus == "mature"]
+mature_obs <- obs.means$MeanITD[obs.means$SiteStatus == "mature"]
+(1 + sum(mature_null >= mature_obs)) / (1 + length(mature_null))
 ```
 
-Again, that is a pretty low probability that we would get our observed statistic if the null hypothesis (the traits in mature and control communities the same) was true. Our p value is again less than 0.03. We can therefore reject our null hypothesis.  
+Report the two p-values you obtained. Use your histogram to explain which body sizes were unusual under the shuffle.
 
 ###  Question 6
 
@@ -429,20 +347,20 @@ Follow the same steps for the specialization (d)
 ### your code here
 ```
 
-- 6b.  What is the probability that bees at controls are as generalized (so small values of d) as what we observed, given then null hypothesis is true?
+- 6b.  What is the probability that bees at controls are as generalized (so small values of d) as what we observed, given the null hypothesis is true?
 ```{r}
 
 ### your code here
 ```
 
-- 6c. Do we accept or reject our null hypothesis? 
+- 6c. How strong is the evidence for lower specialization at controls?
 -- ANSWER: 
 
-- 6d.  What is the probability that bees at mature hedgerows are as specialized (so large values of d) as what we observed, given then null hypothesis is true?
+- 6d.  What is the probability that bees at mature hedgerows are as specialized (so large values of d) as what we observed, given the null hypothesis is true?
 ```{r}
 
 ```
-- 6f. Do we accept or reject our null hypothesis? 
+- 6e. How strong is the evidence for higher specialization at mature hedgerows?
 
 -- ANSWER: 
 

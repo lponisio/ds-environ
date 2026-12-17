@@ -3,17 +3,13 @@
 
 **Matrix multiplication in R**
 ```{r}
-A <- matrix(c(1,2,0,
-              3,-1,4), nrow = 2, byrow = TRUE)
-B <- matrix(c(2,1,
-              0,-1,
-              5,2), nrow = 3, byrow = TRUE)
-A %*% B
-
+A <- matrix(c(3, 2, 0, 4), nrow = 2, byrow = TRUE,
+            dimnames = list(c("Watch 1", "Watch 2"), c("Lupine", "Sunflower")))
+A %*% c(1, 1)
 ```
 
 
-**Using matrix multiple or `sweep()` for fast row/column operations**
+**Using matrix multiplication or `sweep()` for fast row/column operations**
 
 Another common need is to multiple a matrix by a vector, for example a species occurrence matrix with a vector that weights the species in some way. We can do this three ways: 1) create a matrix from the vector of the correct dimensions and do matrix multiplication, 2) matrix-vector multiplication with "recycling", 3) or use R's function `sweep(x, MARGIN, STATS, FUN)` to the setup and multiplication for us. 
 
@@ -35,7 +31,7 @@ X
 ```
 **Column operations (species across sites)**
 
-Let's standardize (x -mean/sd) our matrix of site occurrences. 
+Let’s standardize the species counts. For each column, subtract its mean and divide by its standard deviation.
 
 ```{r}
 ## Option 1: Matrix-matrix multiplication 
@@ -121,19 +117,17 @@ row_scores
 
 - Multiplying an **adjacency matrix** \(\mathbf{A}\) by a vector of **species abundances** \(\mathbf{N}\) yields linear combinations of partner contributions.
 - \(\mathbf{A}\mathbf{1}\) (where \(\mathbf{1}\) is a vector of ones) gives **row sums** (e.g., consumer breadth “generality”), and \(\mathbf{1}^\top\mathbf{A}\) gives **column sums** (resource breadth “vulnerability”) in bipartite mutualisms [@dormann2009].
-- The **two‑step reach** between nodes is encoded by \(\mathbf{A}^2\) (paths of length 2).
+- The **two‑step reach** between nodes is encoded by \(\mathbf{A}^2\) (walks of length 2 in a square binary adjacency matrix).
 - In our lab we will multiple occurrence body sizes and occurrence matrices to build foodwebs for different time periods. 
 
 ### In-class challenge: Matrix & vector multiplication with plant–pollinator data
 
 We'll use a **plant × pollinator** visitation matrix `V` (rows = plants, columns = pollinators). You'll compute:
 
-- a matrix–vector product (expected seeds per plant)
-- row/column reweighting via diagonal matrices
-- plant–plant and pollinator–pollinator overlaps via matrix–matrix products
-- effectiveness-weighted visits.
+- a matrix–vector product that weights flower visits by their effectiveness
+- a matrix–matrix product that compares the mix of visitors between plants.
 
-We will use real data on pollination efficiency of sunflower @parker1981efficient.
+Parker measured how much different bees contributed to sunflower pollination [@parker1981efficient]. Here we’ll use illustrative visit counts and apply the same sunflower-based weights to all three plants. What would you need to measure to estimate seed production for lupine or sage?
 
 ```{r challenge-mv-setup}
 # Data: counts of visits observed during a standardized survey period 
@@ -150,17 +144,22 @@ dimnames = list(plants, pollinators))
 # Per-visit pollination effectiveness (relative seeds per visit) for each pollinator based on sunflower
 a <- c(Bombus = 0.8, Melissodes = 27.80, Apis = 2.5, Andrena = 12.60)
 
-# Row multipliers: change in floral display/attractiveness for each plant (next day)
-row_mult <- c(Lupine = 1.10, Sunflower = 0.90, Sage = 1.00)
-
-# Column multipliers: change in pollinator activity (next day)
-col_mult <- c(Bombus = 0.80, Melissodes = 2.20, Apis = 3.00, Osmia = 1.10)
-
 V
 a
-row_mult
-col_mult
 ```
+
+```{r visitor-counts, fig.width=7, fig.height=3.5, fig.cap="Visits in three hypothetical flower watches. Each panel shows the same four bee genera on the same count scale."}
+library(ggplot2)
+visit_counts <- as.data.frame(as.table(V))
+names(visit_counts) <- c("plant", "bee", "visits")
+ggplot(visit_counts, aes(visits, bee)) +
+  geom_col(fill = "#297883") +
+  facet_wrap(~ plant) +
+  labs(x = "Flower visits", y = NULL) +
+  theme_minimal()
+```
+
+Which bee genus ranks second in visits to sunflower? In Question 2, see whether it still ranks second after weighting by per-visit effectiveness.
 
 **Q1. Dimensions & conformability (1 min)**
 
@@ -192,17 +191,17 @@ a
 s <- V %*% a  # plants × 1
 s
 
-# Which pollinator contributes most to Sunflower’s expected seeds?
+# Which pollinator ranks second after weighting the sunflower visits?
 (V["Sunflower", ] * a)
 ```
 
 **Q3. Plant co-visitation overlap (matrix–matrix product) (5 min)**
 
 Compute **plant × plant** overlap:
-\[\,
+\[
 \mathbf{C}_{\text{plants}} \;=\; V\,V^\top.
 \]
-Entry \(c_{ij}\) is the total number of visits that plants \(i\) and \(j\) share across pollinators (diagonal = total visits per plant).
+Entry \(c_{ij}\) is the sum of the products of visit counts for plants \(i\) and \(j\) across bee genera (diagonal = sum of squared visit counts per plant).
 
 ```{r challenge-mv-q3a, eval=FALSE}
 C_plants <- V %*% t(V)

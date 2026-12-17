@@ -71,7 +71,7 @@ describe("data/NEON-DS-Airborne-Remote-Sensing/HARV/DSM/HARV_dsmCrop.tif")
 
 ```
 ##  [1] "Driver: GTiff/GeoTIFF"                                                                                                                                                                                                                                                          
-##  [2] "Files: /Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Airborne-Remote-Sensing/HARV/DSM/HARV_dsmCrop.tif"                                                                                                                     
+##  [2] "Files: /private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Airborne-Remote-Sensing/HARV/DSM/HARV_dsmCrop.tif"                                                                                                                                                                      
 ##  [3] "Size is 1697, 1367"                                                                                                                                                                                                                                                             
 ##  [4] "Coordinate System is:"                                                                                                                                                                                                                                                          
 ##  [5] "PROJCRS[\"WGS 84 / UTM zone 18N\","                                                                                                                                                                                                                                             
@@ -149,7 +149,7 @@ HARV_dsmCrop_info
 
 ```
 ##  [1] " [1] \"Driver: GTiff/GeoTIFF\"                                                                                                                                                                                                                                                          "    
-##  [2] " [2] \"Files: /Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Airborne-Remote-Sensing/HARV/DSM/HARV_dsmCrop.tif\"                                                                                                                     "    
+##  [2] " [2] \"Files: /private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Airborne-Remote-Sensing/HARV/DSM/HARV_dsmCrop.tif\"                                                                                                                                                                      "    
 ##  [3] " [3] \"Size is 1697, 1367\"                                                                                                                                                                                                                                                             "    
 ##  [4] " [4] \"Coordinate System is:\"                                                                                                                                                                                                                                                          "    
 ##  [5] " [5] \"PROJCRS[\\\"WGS 84 / UTM zone 18N\\\",\"                                                                                                                                                                                                                                             "
@@ -974,7 +974,7 @@ aoi_boundary_harv <- st_read(
 
 ```
 ## Reading layer `HarClip_UTMZ18' from data source 
-##   `/Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Site-Layout-Files/HARV/HarClip_UTMZ18.shp' 
+##   `/private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Site-Layout-Files/HARV/HarClip_UTMZ18.shp' 
 ##   using driver `ESRI Shapefile'
 ## Simple feature collection with 1 feature and 1 field
 ## Geometry type: POLYGON
@@ -1147,7 +1147,7 @@ lines_harv <- st_read("data/NEON-DS-Site-Layout-Files/HARV/HARV_roads.shp")
 
 ```
 ## Reading layer `HARV_roads' from data source 
-##   `/Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Site-Layout-Files/HARV/HARV_roads.shp' 
+##   `/private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Site-Layout-Files/HARV/HARV_roads.shp' 
 ##   using driver `ESRI Shapefile'
 ## Simple feature collection with 13 features and 15 fields
 ## Geometry type: MULTILINESTRING
@@ -1162,7 +1162,7 @@ point_harv <- st_read("data/NEON-DS-Site-Layout-Files/HARV/HARVtower_UTM18N.shp"
 
 ```
 ## Reading layer `HARVtower_UTM18N' from data source 
-##   `/Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Site-Layout-Files/HARV/HARVtower_UTM18N.shp' 
+##   `/private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Site-Layout-Files/HARV/HARVtower_UTM18N.shp' 
 ##   using driver `ESRI Shapefile'
 ## Simple feature collection with 1 feature and 14 fields
 ## Geometry type: POINT
@@ -1305,7 +1305,7 @@ plot_locations <-
 
 ```
 ## Reading layer `PlotLocations_HARV' from data source 
-##   `/Users/lcp/Library/CloudStorage/Dropbox-UniversityofOregon/Lauren Ponisio/ds-environ/data/NEON-DS-Site-Layout-Files/HARV/PlotLocations_HARV.shp' 
+##   `/private/tmp/ds-environ-full.kIpn6h/data/NEON-DS-Site-Layout-Files/HARV/PlotLocations_HARV.shp' 
 ##   using driver `ESRI Shapefile'
 ## Simple feature collection with 21 features and 25 fields
 ## Geometry type: POINT

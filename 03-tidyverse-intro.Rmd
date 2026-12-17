@@ -2,7 +2,7 @@
 
 ## Lecture summary
 
-This chapter introduces the Tidyverse as a coherent grammar for data—wrangling with dplyr (`filter()`, `select()`, `mutate()`, `summarise()`, `group_by()`), reshaping with tidyr (`pivot_longer()`, `pivot_wider()`), joining relational tables, and visualizing with `ggplot2`. We build readable pipelines with the pipe, emphasize tidy data principles, and handle factors, dates, and missing values thoughtfully. In lab, we apply these tools to climate indicators (Mauna Loa CO₂, global temperature, sea ice extent, Antarctic mass), cleaning and merging heterogeneous files, pivoting wide↔long, computing windowed averages, and producing plots that separate trend, seasonality, and noise. We will read a best practice manual for writing code you and other people can read easily. 
+This chapter introduces the Tidyverse as a coherent grammar for data—wrangling with dplyr (`filter()`, `select()`, `mutate()`, `summarise()`, `group_by()`), reshaping with tidyr (`pivot_longer()`, `pivot_wider()`), joining relational tables, and visualizing with `ggplot2`. We build readable pipelines with the pipe, emphasize tidy data principles, and handle factors, dates, and missing values thoughtfully. In lab, we apply these tools to climate indicators (Mauna Loa CO₂, global temperature, sea ice extent, Antarctic mass), cleaning files with different headers and units, pivoting wide↔long, computing windowed averages, and producing plots that separate trend, seasonality, and noise. This week’s reading is a short guide to writing code you and other people can read easily.
 
 ### Learning Objectives
 
@@ -16,38 +16,18 @@ By the end of this chapter, you will be able to:
 - Interpret tidy summaries and plots to inform exploratory data analysis.
 
 
-```{r co2_shared_setup, include=FALSE}
-# Shared CO2 data for demos (uses the same file and parsing as the lab)
-if (!exists("data_dir")) data_dir <- "labs/data"
-if (!exists("path_data")) path_data <- function(...) file.path(data_dir, ...)
+From the course project folder, load the monthly CO₂ series used in lab. Lines beginning with `#` contain notes from the data providers.
 
-co2_path <- path_data("co2_mm_mlo.txt")
-has_co2 <- file.exists(co2_path)
-
-if (has_co2) {
-  # Read like the lab does (comment header + sentinel -9.99 -> NA)
-  co2_raw <- read.table(co2_path, header = FALSE, comment.char = "#")
-  names(co2_raw) <- c("year", "month", "decimal_date", "average", "deseasonalized",
-                      "n_days", "stdev_days", "uncertainty_average")
-  # NOAA uses negative sentinel values for missing CO₂ readings.
-  co2_raw$average[co2_raw$average < 0] <- NA
-  co2_raw$deseasonalized[co2_raw$deseasonalized < 0] <- NA
-  co2_raw$date <- as.Date(sprintf("%d-%02d-01", co2_raw$year, co2_raw$month))
-  if (requireNamespace("tibble", quietly = TRUE)) {
-    co2_tbl <- tibble::as_tibble(co2_raw)
-  } else {
-    co2_tbl <- co2_raw
-  }
-} else {
-  message("Demo 1 note: ", co2_path, " is missing. The included file should be at labs/data/co2_mm_mlo.txt.")
-}
-
-has_tidyverse <- requireNamespace("tidyverse", quietly = TRUE)
-if (has_tidyverse) library(tidyverse)
-knitr::opts_chunk$set(eval = has_tidyverse)
+```{r co2_shared_setup, message=FALSE}
+library(tidyverse)
+co2_tbl <- read_table("labs/data/co2_mm_mlo.txt", comment = "#",
+                      col_names = c("year", "month", "decimal_date", "average",
+                                    "deseasonalized", "n_days", "stdev_days",
+                                    "uncertainty_average"),
+                      na = c("-1", "-9.99", "-0.99"))
+co2_tbl <- co2_tbl %>%
+  mutate(date = as.Date(sprintf("%d-%02d-01", year, month)))
 ```
-
-> If chunks don't run, install the meta-package: `install.packages("tidyverse")`
 
 ## Demo: Introduction to the Tidyverse
 
@@ -84,6 +64,7 @@ co2_top
 # R has a built-in month.abb vector of abbreviated month names.
 
 co2_enriched <- co2_sub %>%
+  arrange(date) %>%
   dplyr::mutate(
     month_name = month.abb[month],
     delta = avg_ppm - dplyr::lag(avg_ppm),
@@ -185,9 +166,24 @@ co2_enriched %>%
                 title = "Distribution of monthly CO2 changes by decade") +
   ggplot2::theme_minimal()
 
-# The x-axes get cut off, which is annoying, but as an exploratory analysis we can leave it. 
 ```
 What is your interpretation of these histograms? Compare the center and spread of the monthly changes across decades.
+
+#### Where does the seasonal cycle go?
+
+Zoom in on three years. Use the `series` column you made with `pivot_longer()` to draw both lines in one plot.
+
+```{r co2-seasonal-comparison, fig.width=7, fig.height=3.5, fig.cap="Monthly Mauna Loa CO₂ before and after seasonal adjustment, 2017–2019."}
+co2_long %>%
+  filter(year %in% 2017:2019) %>%
+  ggplot(aes(date, ppmv, colour = series, linetype = series)) +
+  geom_line() +
+  labs(x = NULL, y = "CO2 (ppm)", colour = NULL, linetype = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+Find a stretch when the monthly average falls while the adjusted line rises. During the Northern Hemisphere growing season, land plants take up CO₂ through photosynthesis. Which line would you use to describe that seasonal drawdown? [NOAA’s explanation of the seasonal cycle](https://gml.noaa.gov/ccgg/ggrn.php)
 
 ### Common types of visualizations
 
@@ -211,5 +207,5 @@ What is your interpretation of these histograms? Compare the center and spread o
 
 ---
 
-```{r child="labs/03-lab-climate_student.Rmd", echo=FALSE, error=TRUE}
+```{r child="labs/03-lab-climate_student.Rmd", echo=TRUE, error=TRUE}
 ```

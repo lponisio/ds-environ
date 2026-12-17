@@ -2,13 +2,10 @@
 
 > **Goal.** Use the Mauna Loa monthly CO₂ record to run a two‑sided **A/B test** with a **permutation (randomization)** test.  
 > **A** = 1960s, **B** = 2010s. Outcome: monthly change Δ ppm. We **block by month‑of‑year** to preserve seasonality.  
-> Then tackle a **an in class challenge** on seasonal amplitude (per‑year max−min).
+> Then tackle an **in-class challenge** on seasonal amplitude (per‑year max−min).
 
 ```{r setup, message=FALSE, warning=FALSE}
 library("tidyverse", quietly = TRUE)
-
-# Helper: data path inside project
-path_data <- function(...) file.path("data", ...)
 
 # Set a seed for reproducibility of permutations
 set.seed(1)
@@ -20,11 +17,11 @@ The file is in `data/co2_mm_mlo.txt` (copied with this Rmd). We skip commented h
 
 ```{r import}
 co2 <- readr::read_table(
-    file = path_data("co2_mm_mlo.txt"),
+    file = "data/co2_mm_mlo.txt",
     comment = "#",
     col_names = c("year","month","decimal_date","average","deseasonalized",
                   "ndays","stdev_days","unc_month"),
-    na = c("-9.99","-0.99")
+    na = c("-1", "-9.99", "-0.99")
   )
 
 glimpse(co2)
@@ -51,7 +48,7 @@ glimpse(co2_delta)
 ### subset to the decades of interest (use filter? base R?) 
 
 co2_ab <- co2_delta %>%
-  filter(decade == 2010 | decade == 1960) 
+  filter(decade %in% c(1960, 2010), !is.na(delta))
 
 ## There should only be two, 2010 and 1960
 length(unique(co2_ab$decade)) == 2
@@ -80,7 +77,7 @@ T_obs
 
 ### Permutation test (two‑sided), **blocked by month**
 
-We permute the **group labels within each month-of-year** to preserve seasonal structure while breaking any decade effect.
+We permute the **group labels within each month-of-year** to preserve seasonal structure under the assumption that January values, for example, could exchange decade labels. Nearby months can still be correlated. Treat this shuffle as a classroom model for comparing decades.
 
 ```{r perm-test}
 perm_once_blocked <- function(df) {
@@ -96,7 +93,7 @@ nnull <- 5000
 T_star <- replicate(nnull, perm_once_blocked(co2_ab))
 
 # Two-sided permutation p-value
-p_perm <- mean(abs(T_star) >= abs(T_obs))
+p_perm <- (1 + sum(abs(T_star) >= abs(T_obs))) / (1 + length(T_star))
 p_perm
 ```
 
@@ -113,8 +110,8 @@ tibble(T_star = T_star) %>%
     theme_minimal()
 
 ```
-What is your conclusion? 
-ANSWER... 
+Report the observed difference in ppm and the p-value. How unusual was the difference under this shuffle?
+
 
 
 #### Sanity check: raw Δ distributions
@@ -133,28 +130,27 @@ ggplot(subset(co2_ab, !is.na(delta)), aes(x = delta, fill = group)) +
 
 ### Challenge Problem — Seasonal amplitude A/B test
 
-**Question.** Is the **seasonal amplitude** (per‑year `max(average) − min(average)`) larger in the **2010s** than in the **1960s**?
+**Question.** Is the **seasonal amplitude** (per‑year `max(average) − min(average)`) different between the **1960s** and the **2010s**? Predict which decade has the larger swing before comparing the two tails.
 
 **First, make a plan:**
-1) Compute yearly amplitudes.  
+1) Use years with all 12 monthly concentrations to compute yearly amplitudes.
 2) Define A (1960s years) and B (2010s years).  
 3) Observed effect: mean(amplitude\_B) − mean(amplitude\_A).  
 4) Permutation test at the **year level** by randomly reassigning years to A/B (keeping counts fixed).
 
-```{r challenge}
+```{r challenge-annual}
 # Build yearly amplitudes
 ```
 
 
-```{r challenge}
+```{r challenge-observed}
 # Observed effect
 ```
 
 
-```{r challenge}
+```{r challenge-shuffle}
 # Year-level permutation (keeps A/B year counts fixed)
 
 ```
 
-What is your conclusion? 
-ANSWER... 
+Report the difference in seasonal amplitude in ppm. What does the year-level shuffle tell you about the two decades?

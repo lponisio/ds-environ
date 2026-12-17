@@ -10,7 +10,6 @@ suppressPackageStartupMessages({
    if (requireNamespace("networkD3", quietly = TRUE)) library(networkD3)
 })
 
-net_data <- function(...) file.path("data", ...)
 ```
 
 ## Lecture summary
@@ -94,39 +93,18 @@ Typical encodings:
 - Row view: each row of \(\mathbf{C}\) is a **linear combination of the rows of \(\mathbf{B}\)** with weights from the corresponding row of \(\mathbf{A}\).  
   \(\ \ \ \ \ \ \ \ \ \ \ \ \ \mathbf{C}_{i \cdot} = \mathbf{a}_{i \cdot}\, \mathbf{B}\).
 
-**Worked example (tiny):**
+**Worked example.** Two observers count visits to the same two plant species during separate ten-minute watches. Rows of \(A\) are watches and columns are plants (lupine, then sunflower). Multiply by a column of ones to count all visits in each watch.
 
 \[
-\mathbf{A}=
-\begin{bmatrix}
-1 & 2 & 0\\
-3 & -1 & 4
-\end{bmatrix}_{2\times 3},\quad
-\mathbf{B}=
-\begin{bmatrix}
-2 & 1\\
-0 & -1\\
-5 & 2
-\end{bmatrix}_{3\times 2}.
+A\mathbf{1} =
+\begin{bmatrix}3 & 2\\0 & 4\end{bmatrix}
+\begin{bmatrix}1\\1\end{bmatrix}
+= \begin{bmatrix}5\\4\end{bmatrix}.
 \]
 
-Compute \( \mathbf{C}=\mathbf{A}\mathbf{B} \) (result is \(2\times 2\)):
+The first watch gives \(3\times1 + 2\times1 = 5\) visits. What would the result count if we changed the second weight to zero?
 
-- \(c_{11} = 1\cdot 2 + 2\cdot 0 + 0\cdot 5 = 2\)  
-- \(c_{12} = 1\cdot 1 + 2\cdot(-1) + 0\cdot 2 = -1\)  
-- \(c_{21} = 3\cdot 2 + (-1)\cdot 0 + 4\cdot 5 = 26\)  
-- \(c_{22} = 3\cdot 1 + (-1)\cdot(-1) + 4\cdot 2 = 12\)
-
-\[
-\Rightarrow\ 
-\mathbf{C}=
-\begin{bmatrix}
-2 & -1\\
-26 & 12
-\end{bmatrix}.
-\]
-
-```{r child="demos/06-1-demo-networks.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/06-1-demo-networks.Rmd", echo=TRUE, error=TRUE}
 ```
 ---
 
@@ -135,17 +113,17 @@ Compute \( \mathbf{C}=\mathbf{A}\mathbf{B} \) (result is \(2\times 2\)):
 Let \(S\) be number of species (nodes) and \(L\) number of realized links.
 
 - **Size & density**: In bipartite networks with \(S_\mathrm{plants}\times S_\mathrm{animals}\) possible links, **connectance**
-  \(C = L/(S_\mathrm{plants}\,S_\mathrm{animals})\). In directed unipartite graphs, \(C = L/[S(S-1)]\) [@may1972].
-- **Degree distributions**: number of partners per species; in bipartite networks these are “generality” (rows) and “vulnerability” (cols) [@dormann2009].
-- **Weighted counterparts**: **species strength** is the sum of a species’ dependence across partners; a meaningful complexity measure in mutualistic webs [@bascompte2006science].
-- **Nestedness (NODF)**: specialists interact with subsets of generalists’ partners; computed via NODF (based on overlap and decreasing fill) [@almeidaneto2008; @ulrich2009].
+  \(C = L/(S_\mathrm{plants}\,S_\mathrm{animals})\). In directed unipartite graphs without self-links, \(C = L/[S(S-1)]\) [@may1972].
+- **Degree distributions**: number of distinct partners per species. In a food web, generality counts a consumer’s prey and vulnerability counts a prey species’ consumers [@dormann2009].
+- **Weighted counterparts**: **species strength** is the sum of its partners’ dependences on that species; a meaningful complexity measure in mutualistic webs [@bascompte2006science].
+- **Nestedness (NODF)**: specialists interact with subsets of generalists’ partners; computed via NODF (based on overlap and decreasing fill) [@AlmeidaNeto2008; @ulrich2009].
 - **Modularity (\(Q\))**: extent to which species form groups (modules) with dense internal links and sparse external links [@newman2006; @olesen2007].
-- **Specialization \(H_2'\)** (network‑level): standardized interaction diversity; robust to unequal sampling [@bluthgen2006].
+- **Specialization \(H_2'\)** (network‑level): specialization relative to the observed interaction totals. Comparisons still depend on how well each network was sampled [@bluthgen2006].
 - **Redundancy & complementarity**: complementary pollinators visit **different** plants (functional complementarity), while redundancy captures **overlap** among species' functions; both relate to stability of ecosystem functions [@devoto2012; @magrach2021; @ponisio2020].
 
 **Nestedness (NODF)**
 
-NODF combines **paired overlap** and **decreasing fill** across ordered rows/columns [@almeidaneto2008]. Values range 0–100. Implementations: `bipartite::nested(web, method = "NODF"), `vegan::nestedtemp`.
+NODF combines **paired overlap** and **decreasing fill** across ordered rows/columns [@AlmeidaNeto2008]. Values range 0–100. The demo uses `vegan::nestednodf()` on a binary matrix.
 
 **Modularity \(Q\)**
 
@@ -169,7 +147,7 @@ Information‑theoretic indices that standardize interaction diversity against m
 - **Closeness centrality**: inverse of distances to all others (fast access) [@freeman1979].
 - **Eigenvector centrality**: high if connected to other central species.
 - **Species strength** (weighted degree by dependence) gauges importance as a mutualistic provider/consumer [@bascompte2006science].
-**d'** recipocal specialization, similar to H2 but for a species [@bluthgen2006]. 
+- **Species specialization (\(d'\))** measures how strongly a species uses partners out of proportion to their availability [@bluthgen2006].
 
 `bipartite::specieslevel`  can calculate about every metric you can imagine,  see `?bipartite::specieslevel`. 
 
@@ -188,13 +166,13 @@ In general with ecological networks we want to use **Constrained marginals** or 
 Report **z‑scores** or **p‑values** based on the null distribution; when comparing many networks, use the same null model family for consistency [@dormann2009].
 
 
-```{r child="demos/06-2-demo-networks-nulls.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/06-2-demo-networks-nulls.Rmd", echo=TRUE, error=TRUE}
 ```
 ---
 
 ## Network visualization
 
-```{r child="demos/06-3-demo-networks-vis.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/06-3-demo-networks-vis.Rmd", echo=TRUE, error=TRUE}
 ```
 
 ---
@@ -202,7 +180,7 @@ Report **z‑scores** or **p‑values** based on the null distribution; when com
 ### Further reading & software
 
 - **Reviews/guides**: @delmas2019; @bascompte2007; @landi2018.  
-- **R packages**: *bipartite* [@dormann2009; @bipartite2025], *igraph* [@igraph2025], *vegan* for null models [@vegan2025].  
+- **R packages**: *bipartite* [@dormann2009], *igraph* [@Csardi2006], *vegan* for null models [@vegan2025].
 - **Data portals**: Web of Life [@weboflife], Mangal [@rmangal2019].
 
 
@@ -210,7 +188,7 @@ Report **z‑scores** or **p‑values** based on the null distribution; when com
 ```
 
 
-```{r child="labs/06-lab-foodwebs_student.Rmd", echo=FALSE, error=TRUE}
+```{r child="labs/06-lab-foodwebs_student.Rmd", echo=TRUE, error=TRUE}
 ```
 
 ### References

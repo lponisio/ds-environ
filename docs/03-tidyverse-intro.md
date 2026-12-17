@@ -2,7 +2,7 @@
 
 ## Lecture summary
 
-This chapter introduces the Tidyverse as a coherent grammar for data—wrangling with dplyr (`filter()`, `select()`, `mutate()`, `summarise()`, `group_by()`), reshaping with tidyr (`pivot_longer()`, `pivot_wider()`), joining relational tables, and visualizing with `ggplot2`. We build readable pipelines with the pipe, emphasize tidy data principles, and handle factors, dates, and missing values thoughtfully. In lab, we apply these tools to climate indicators (Mauna Loa CO₂, global temperature, sea ice extent, Antarctic mass), cleaning and merging heterogeneous files, pivoting wide↔long, computing windowed averages, and producing plots that separate trend, seasonality, and noise. We will read a best practice manual for writing code you and other people can read easily. 
+This chapter introduces the Tidyverse as a coherent grammar for data—wrangling with dplyr (`filter()`, `select()`, `mutate()`, `summarise()`, `group_by()`), reshaping with tidyr (`pivot_longer()`, `pivot_wider()`), joining relational tables, and visualizing with `ggplot2`. We build readable pipelines with the pipe, emphasize tidy data principles, and handle factors, dates, and missing values thoughtfully. In lab, we apply these tools to climate indicators (Mauna Loa CO₂, global temperature, sea ice extent, Antarctic mass), cleaning files with different headers and units, pivoting wide↔long, computing windowed averages, and producing plots that separate trend, seasonality, and noise. This week’s reading is a short guide to writing code you and other people can read easily.
 
 ### Learning Objectives
 
@@ -16,9 +16,19 @@ By the end of this chapter, you will be able to:
 - Interpret tidy summaries and plots to inform exploratory data analysis.
 
 
+From the course project folder, load the monthly CO₂ series used in lab. Lines beginning with `#` contain notes from the data providers.
 
 
-> If chunks don't run, install the meta-package: `install.packages("tidyverse")`
+``` r
+library(tidyverse)
+co2_tbl <- read_table("labs/data/co2_mm_mlo.txt", comment = "#",
+                      col_names = c("year", "month", "decimal_date", "average",
+                                    "deseasonalized", "n_days", "stdev_days",
+                                    "uncertainty_average"),
+                      na = c("-1", "-9.99", "-0.99"))
+co2_tbl <- co2_tbl %>%
+  mutate(date = as.Date(sprintf("%d-%02d-01", year, month)))
+```
 
 ## Demo: Introduction to the Tidyverse
 
@@ -54,7 +64,7 @@ co2_top
 ```
 ## # A tibble: 5 × 4
 ##   date        year month avg_ppm
-##   <date>     <int> <int>   <dbl>
+##   <date>     <dbl> <dbl>   <dbl>
 ## 1 2025-05-01  2025     5    431.
 ## 2 2025-04-01  2025     4    430.
 ## 3 2025-06-01  2025     6    430.
@@ -69,6 +79,7 @@ co2_top
 # R has a built-in month.abb vector of abbreviated month names.
 
 co2_enriched <- co2_sub %>%
+  arrange(date) %>%
   dplyr::mutate(
     month_name = month.abb[month],
     delta = avg_ppm - dplyr::lag(avg_ppm),
@@ -82,7 +93,7 @@ head(co2_enriched)
 ```
 ## # A tibble: 6 × 7
 ##   date       decade  year month avg_ppm month_name   delta
-##   <date>     <chr>  <int> <int>   <dbl> <chr>        <dbl>
+##   <date>     <chr>  <dbl> <dbl>   <dbl> <chr>        <dbl>
 ## 1 1958-03-01 1950s   1958     3    316. Mar        NA     
 ## 2 1958-04-01 1950s   1958     4    317. Apr         1.74  
 ## 3 1958-05-01 1950s   1958     5    318. May         0.0600
@@ -112,7 +123,7 @@ head(co2_long)
 ```
 ## # A tibble: 6 × 5
 ##   date        year month series          ppmv
-##   <date>     <int> <int> <chr>          <dbl>
+##   <date>     <dbl> <dbl> <chr>          <dbl>
 ## 1 1958-03-01  1958     3 average         316.
 ## 2 1958-03-01  1958     3 deseasonalized  314.
 ## 3 1958-04-01  1958     4 average         317.
@@ -144,7 +155,7 @@ head(co2_yearly_wide)
 ```
 ## # A tibble: 6 × 3
 ##    year average deseasonalized
-##   <int>   <dbl>          <dbl>
+##   <dbl>   <dbl>          <dbl>
 ## 1  1958    315.           315.
 ## 2  1959    316.           316.
 ## 3  1960    317.           317.
@@ -171,7 +182,7 @@ head(co2_ym)
 ```
 ## # A tibble: 6 × 4
 ##   ym      year month avg_ppm
-##   <chr>  <int> <int>   <dbl>
+##   <chr>  <dbl> <dbl>   <dbl>
 ## 1 1958-3  1958     3    316.
 ## 2 1958-4  1958     4    317.
 ## 3 1958-5  1958     5    318.
@@ -194,7 +205,7 @@ head(co2_ym_split)
 ```
 ## # A tibble: 6 × 5
 ##   year2 month2  year month avg_ppm
-##   <int>  <int> <int> <int>   <dbl>
+##   <int>  <int> <dbl> <dbl>   <dbl>
 ## 1  1958      3  1958     3    316.
 ## 2  1958      4  1958     4    317.
 ## 3  1958      5  1958     5    318.
@@ -236,11 +247,29 @@ co2_enriched %>%
 ```
 
 <img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-9-1.png" alt="" width="672" />
+What is your interpretation of these histograms? Compare the center and spread of the monthly changes across decades.
+
+#### Where does the seasonal cycle go?
+
+Zoom in on three years. Use the `series` column you made with `pivot_longer()` to draw both lines in one plot.
+
 
 ``` r
-# The x-axes get cut off, which is annoying, but as an exploratory analysis we can leave it. 
+co2_long %>%
+  filter(year %in% 2017:2019) %>%
+  ggplot(aes(date, ppmv, colour = series, linetype = series)) +
+  geom_line() +
+  labs(x = NULL, y = "CO2 (ppm)", colour = NULL, linetype = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
-What is your interpretation of these histograms? Compare the center and spread of the monthly changes across decades.
+
+<div class="figure">
+<img src="03-tidyverse-intro_files/figure-html/co2-seasonal-comparison-1.png" alt="Monthly Mauna Loa CO₂ before and after seasonal adjustment, 2017–2019." width="672" />
+<p class="caption">(\#fig:co2-seasonal-comparison)Monthly Mauna Loa CO₂ before and after seasonal adjustment, 2017–2019.</p>
+</div>
+
+Find a stretch when the monthly average falls while the adjusted line rises. During the Northern Hemisphere growing season, land plants take up CO₂ through photosynthesis. Which line would you use to describe that seasonal drawdown? [NOAA’s explanation of the seasonal cycle](https://gml.noaa.gov/ccgg/ggrn.php)
 
 ### Common types of visualizations
 
@@ -262,7 +291,7 @@ What is your interpretation of these histograms? Compare the center and spread o
 
 ## Discussion & Reflection —  Coding Best Practices
 
-There is no article for this week, just the below summary. 
+This week’s reading is the summary below. For examples on naming and layout, see the [Tidyverse style guide](https://style.tidyverse.org/).
 
 Good coding practices make your work easier to understand, more reproducible, and more collaborative. The principles generalize across all types of programming.
 
@@ -353,18 +382,14 @@ clean_flower_data <- function(df) {
 
 ### Testing and Validation
 
-- Test critical functions with **unit tests** (`testthat`), and edge cases (NA, empty, extreme values).
-- Run analyses in a **clean session** to catch hidden dependencies.
+- Try a calculation with a small example where you know what to expect.
+- Run the analysis again in a clean session to check that all the inputs are in your script.
 
-**Example**
+Suppose three flower watches produced two visits, no visits, and four visits. Before you run the code, what total should you get? How would you record a watch you missed?
 
 ```r
-# tests/test-clean_flower_data.R
-test_that("dates are parsed", {
-  df <- data.frame(species = "a", date = "2024-01-01")
-  out <- clean_flower_data(df)
-  expect_true(inherits(out$date, "Date"))
-})
+visits <- c(2, 0, 4)
+sum(visits)
 ```
 
 ---
@@ -386,7 +411,7 @@ test_that("dates are parsed", {
 - [ ] Random seeds set; session info recorded  
 - [ ] README + data dictionary present  
 - [ ] Version control with meaningful commits  
-- [ ] Unit tests for critical functions  
+- [ ] Key calculations checked against a small example
 - [ ] Plots/tables generated by code (not hand-edited)  
 
 ---
@@ -472,17 +497,17 @@ Part of this lesson is a bit of a scavenger hunt for trying to understand the pu
 
 ### Demo: Evidence for Global Climate Change
 
-In this module, we will explore several of the most significant data sources on global climate change.  An introduction to these data sources can be found at NASA's [Climate Vital Signs website](http://climate.nasa.gov/vital-signs).
+In this module, we will explore several of the most significant data sources on global climate change.  An introduction to these data sources can be found at NASA's [Climate Vital Signs website](https://science.nasa.gov/earth/explore/earth-indicators/).
 
  We will begin by examining the carbon dioxide record from the Mauna Loa Observatory.
 
-**Why C02?**
+**Why CO₂?**
 
 Carbon dioxide (CO2) is an important heat-trapping (greenhouse) gas, which is released through human activities such as deforestation and burning fossil fuels, as well as natural processes such as respiration and volcanic eruptions.
 
 **Parsing tabular data**
 
-One of the most common formats we will interact with is tabular data. Tabular data is often presented in *plain text*, which is not as simple as it sounds, (as we shall see in a moment).  NASA points us to a raw data file maintained by [NOAA on one of it's FTP servers](ftp://aftp.cmdl.noaa.gov/products/trends/co2/co2_mm_mlo.txt).
+One of the most common formats we will interact with is tabular data. Tabular data is often presented in *plain text*, which is not as simple as it sounds, (as we shall see in a moment).  We’ll work with the course copy of the monthly series. [NOAA and Scripps Mauna Loa CO₂ data](https://gml.noaa.gov/ccgg/trends/data.html)
 
 So, where does this data come from? How does one measure atmospheric CO2 levels anyway?
 
@@ -508,11 +533,11 @@ Derived data often summarize raw data in some way.  For instance, global climate
 
 Real world data almost always has missing values.  Here, it is important we try to understand *why* values are missing so we know how to handle them appropriately.  If there is a systematic reason behind why data are missing (say, days where snowfall or storms made the weather station inaccessible) they could bias our analysis (underestimating extreme cold days, say).  If data are missing for an unrelated reason (the scientist is sick, or the instrument fails) then we may be more justified in simply omitting the data.  Often we cannot know the exact reason certain data are missing and this is just something we must keep in mind as a caveat to our inference. Frequently our results will be independent of missing data, and sometimes missing data can be accurately inferred from the data that is available.
 
-**Measuring C02 levels**
+**Measuring CO₂ levels**
 
 So how *are* atmospheric CO2 levels measured?
 
-Researchers shine an infrared light source of a precise intensity through dry air in a container of precisely controlled volume & pressure, ensuring a consistent number of atoms in the chamber. CO2 absorbs some of this radiation as it passes through the chamber, and then a sensor on the opposite end measures the radiation it receives, allowing researchers to calculate the amount absorbed and infer the CO2 concentration.  The data are reported in parts per million (ppm), a count of the number of CO2 molecules per million molecules of dry air.  These calculations are calibrated by comparing against chambers that are prepared using known concentrations of CO2.  For more information, see [NOAA documentation](http://www.esrl.noaa.gov/gmd/ccgg/about/co2_measurements.html).
+Researchers shine an infrared light source of a precise intensity through dry air in a container of precisely controlled volume & pressure, ensuring a consistent number of atoms in the chamber. CO2 absorbs some of this radiation as it passes through the chamber, and then a sensor on the opposite end measures the radiation it receives, allowing researchers to calculate the amount absorbed and infer the CO2 concentration.  The data are reported in parts per million (ppm), a count of the number of CO2 molecules per million molecules of dry air.  These calculations are calibrated by comparing against chambers that are prepared using known concentrations of CO2.  For more information, see [NOAA documentation](https://gml.noaa.gov/ccgg/about/co2_measurements.pdf).
 
 **Measurement uncertainty:**
 
@@ -526,7 +551,7 @@ What is the resolution of the CO2 data? Already we see our data are not the actu
 
 The `n_days` column of the data set tells us for how many days that month researchers collected data.  We see that they only started keeping track of this information in 1974, but have since been pretty diligent -- collecting data almost every day of the month (no breaks for weekends here!  What do you think accounts for the gaps?  How might you test your hypothesis?  Would these introduce bias to the monthly averages? Would that bias influence your conclusion about rising CO2 levels?)
 
-Spatially our Mauna Loa data has no aggregation -- the data is collected at only one location.  How might the data differ if it were aggregated from stations all over the globe?
+The file header describes a temporary move to Maunakea during the 2022–2023 eruption. Most months represent one observatory.  How might the data differ if it were aggregated from stations all over the globe?
 
 **Importing Data**
 
@@ -546,6 +571,12 @@ Our first task is to read this data into our R environment.  To this, we will us
 So what do we need to know about this file in order to read it into R?
 
 
+``` r
+### Let's try:
+co2.test1 <- read.csv(co2_path)
+head(co2.test1)
+```
+
 ```
 ##   X......................................................................
 ## 1                                                  # USE OF NOAA GML DATA
@@ -557,6 +588,12 @@ So what do we need to know about this file in order to read it into R?
 ```
 
 hmm... what a mess.  Let's try defining the comment symbol:
+
+``` r
+co2.test2 <- read.csv(co2_path,
+                 comment = "#")
+head(co2.test2)
+```
 
 ```
 ##   X1958....3...1958.2027......315.71......314.44......1....9.99....0.99
@@ -572,6 +609,16 @@ Getting there, but not quite done. Our first row is being interpreted as column 
 
 Seems like we need a more flexible way to load in the data to avoid further suffering. Let's try `readr::read_table` from `tidyverse` 
 
+
+``` r
+co2 <- read_table(co2_path, comment = "#",
+                  col_names = c("year", "month", "decimal_date", 
+                                "average", "deseasonalized", "n_days",
+                                "stdev_days", "uncertainty_average"),
+                  col_types = c("iidddidd"),
+                  na = c("-1", "-99.99", "-9.99", "-0.99"))
+co2
+```
 
 ```
 ## # A tibble: 809 × 8
@@ -595,14 +642,25 @@ Success! We have read in the data. Celebrate! Notice that the `deseasonalized` v
 
 ### Plotting Data with `ggplot`
 
-Effective visualizations are an integral part of data science, poorly organized or poorly labelled figures can be as much a source of peril as understanding.  Nevertheless, the ability to generate plots quickly with minimal tinkering is an essential skill.  As standards for visualizations have increased, too often visualization is seen as an ends rather than a means of data analysis. See [Fox & Hendler (2011)](http://science.sciencemag.org/content/331/6018/705.short) for more discussion of this.
+Effective visualizations are an integral part of data science, poorly organized or poorly labelled figures can be as much a source of peril as understanding.  Nevertheless, the ability to generate plots quickly with minimal tinkering is an essential skill.  As standards for visualizations have increased, too often visualization is seen as an ends rather than a means of data analysis. See [Fox & Hendler (2011)](https://doi.org/10.1126/science.1197654) for more discussion of this.
 
-<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-28-1.png" alt="" width="672" />
+
+``` r
+ggplot(co2, aes(decimal_date, average)) + geom_line()
+```
+
+<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-29-1.png" alt="" width="672" />
 
 **Alternative: Plotting Data with base R (no packages needed)**
 If you want to plot something quickly without loading any packages. 
 
-<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-29-1.png" alt="" width="672" />
+
+``` r
+plot(y=co2$average, x=co2$decimal_date, type="l",
+     ylab="Average Co2", xlab="Decimal date")
+```
+
+<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-30-1.png" alt="" width="672" />
 
 But... it isn't quite as pretty as with ggplot. :/ 
 
@@ -614,6 +672,12 @@ this in three steps:
 
 1) subsetting the dataset to the columns desired for plotting
 
+
+``` r
+co2_sub <- co2 %>%
+    select(decimal_date, average, deseasonalized)
+co2_sub %>% head()
+```
 
 ```
 ## # A tibble: 6 × 3
@@ -636,6 +700,13 @@ we overwrite the original co2_sub
 
 
 
+``` r
+co2_sub <- co2_sub %>%
+    pivot_longer(!decimal_date, names_to="series",
+                 values_to="ppmv")
+head(co2_sub)
+```
+
 ```
 ## # A tibble: 6 × 3
 ##   decimal_date series          ppmv
@@ -650,14 +721,29 @@ we overwrite the original co2_sub
 
 3) Visualize the data using a line plot
 
-<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-32-1.png" alt="" width="672" />
+
+``` r
+co2_sub %>%
+ ggplot(aes(decimal_date, ppmv, col = series)) +
+  geom_line()
+```
+
+<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-33-1.png" alt="" width="672" />
 
 Or we can take advantage of dplyr's nifty piping abilities and
 accomplish all of these steps in one block of code. Beyond being more
 succinct, this has the added benefit of avoiding creating a new object
 for the subsetted data.
 
-<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-33-1.png" alt="" width="672" />
+
+``` r
+co2 %>%
+  select(decimal_date, average, deseasonalized) %>%
+  pivot_longer(-decimal_date, names_to = "series", values_to = "ppmv") %>%
+  ggplot(aes(decimal_date, ppmv, col = series)) +  geom_line()
+```
+
+<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-34-1.png" alt="" width="672" />
 
 **What do we see?**
 
@@ -679,8 +765,19 @@ To reveal long-term trends it is frequently valuable to average out this high-fr
 
 **Moving averages**
 
-Here we use a centered 12-month window: each point summarizes roughly a year of observations around that time. Windows containing missing values are left as `NA` rather than being treated as complete years.
+Here we use a centered 12-month window: each point summarizes roughly a year of observations around that time. The red line begins later and ends earlier than the blue monthly series because the first and last months lack a full window. A missing concentration inside a window also leaves a gap.
 
+
+``` r
+co2 %>%
+ mutate(annual = RcppRoll::roll_mean(average,
+                                     n=12L,
+                                     align = "center",
+                                     fill = NA,
+                                     na.rm = FALSE)) ->
+  co2
+head(co2)
+```
 
 ```
 ## # A tibble: 6 × 9
@@ -696,12 +793,14 @@ Here we use a centered 12-month window: each point summarizes roughly a year of 
 ```
 
 
-```
-## Warning: Removed 11 rows containing missing values or values outside the scale range
-## (`geom_line()`).
+``` r
+co2 %>% ggplot(aes(decimal_date)) +
+  geom_line(aes(y=average), col="blue") +
+  geom_line(aes(y=annual), col="red", na.rm=TRUE) +
+  labs(x = "Year", y = "CO2 (ppm)")
 ```
 
-<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-35-1.png" alt="" width="672" />
+<img src="03-tidyverse-intro_files/figure-html/unnamed-chunk-36-1.png" alt="" width="672" />
 
 ## Lab questions: Exploring and visualizing data related to global climate change {#lab3-questions}
 
@@ -740,6 +839,13 @@ Then address our three key questions in understanding this data:
 **2a.** Construct the necessary R code to import and prepare for manipulation the supplied NASA global temperature file, `647_Global_Temperature_Data_File.txt`. You may wish to re-label the columns to something easier to read/understand. The code below gives you a starting point; check its choices against the file header.
 
 
+``` r
+temp <- read_table(path_data("647_Global_Temperature_Data_File.txt"),
+                   col_types = "idd", skip = 5, na = "*",
+                   col_names = c("year", "annual_mean", "lowess_5yr"))
+temp
+```
+
 ```
 ## # A tibble: 142 × 3
 ##     year annual_mean lowess_5yr
@@ -764,6 +870,9 @@ Then address our three key questions in understanding this data:
 **3b.** Describe what you see in the plot and how you interpret the patterns you observe.
 
 
+``` r
+## your code here
+```
 
 **ANSWER:** ...
 
@@ -774,6 +883,9 @@ The [2013 IPCC Report](https://www.ipcc.ch/pdf/assessment-report/ar5/wg1/WG1AR5_
 **4a.** By examining the data here, what evidence do you find or not find for such a pause? Present a written/graphical analysis of this data (using the tools & methods we have covered so far) to argue your case.
 
 
+``` r
+## your code here
+```
 
 **ANSWER:** ...
 
@@ -792,8 +904,14 @@ A note on the temperature file: `annual_mean` gives annual temperature **anomali
 **5b.** Construct 5-year averages from the annual data. Construct 10 & 20-year averages. Plot the different averages and describe what differences you see and why.
 
 
+``` r
+### your code here
+```
 
 
+``` r
+### your code here
+```
 
 **ANSWER:** ...
 
@@ -802,7 +920,7 @@ A note on the temperature file: `annual_mean` gives annual temperature **anomali
 Use the pre-downloaded `499_GRN_ANT_mass_changes.csv` file in `labs/data/`.
 
 - [Data description](https://science.nasa.gov/earth/explore/earth-indicators/ice-sheets/)
-- [Raw data source](https://science.nasa.gov/earth/explore/earth-indicators/ice-sheets/) (the supplied local file is used for the lab)
+- The first lines of the supplied file give the source, units, and reference mean for this version.
 
 **6a.** Describe the data set: what are the columns and units? Where do the numbers come from?
 
@@ -818,10 +936,17 @@ Use the pre-downloaded `499_GRN_ANT_mass_changes.csv` file in `labs/data/`.
 **6c.** Construct the necessary R code to import this data set as a tidy `Table` object.
 
 
+``` r
+### check your working directory!
+### your code
+```
 
 **6d.** Plot the data and describe the trends you observe.
 
 
+``` r
+### your code
+```
 
 **ANSWER:** ...
 
@@ -854,12 +979,18 @@ Use `sealevel.txt` from Question 7.
 **8a.** Construct the necessary R code to import this data set as a tidy `Table` object.
 
 
+``` r
+### your code
+```
 
 **8b.** Plot the data.
 
 
+``` r
+### your code
+```
 
-**8c.** Describe the trends you observe.
+**8c.** Imagine you monitor a salt marsh. Describe the change in global mean sea level over the record, using the units in the file header. What local measurement would you need to find out how often a marsh plot floods?
 
 **ANSWER:** ...
 
@@ -868,8 +999,22 @@ Use `sealevel.txt` from Question 7.
 Circling back to our CO2 data from Mauna Loa, let's practice summarizing our data in different ways.
 
 - Demonstrate that the periodic behavior truly is seasonal
-- What month is the maximum? What is the minimum?
+- In complete years, which months most often have the highest and lowest concentrations?
 - What do you think could explain the seasonal cycle observed here?
+
+
+``` r
+### Seasonal oscillation
+co2 %>%
+  group_by(year) %>%
+  filter(n() == 12, all(!is.na(average))) %>%
+  summarise(max_month = month[which.max(average)],
+            min_month = month[which.min(average)]) %>%
+  pivot_longer(-year, names_to = "id", values_to = "value") %>%
+  ggplot(aes(value)) + geom_bar() + facet_wrap(~ id, ncol = 1) +
+  scale_x_continuous(breaks = 1:12, labels = month.abb) +
+  labs(x = "Month", y = "Number of complete years")
+```
 
 <img src="03-tidyverse-intro_files/figure-html/lab3_seasonality-1.png" alt="" width="672" />
 
@@ -886,10 +1031,16 @@ Using any of the datasets from this demo/lab (co2, icesheets, temp etc.) come up
 **9b.** Summarize your data to answer your question.
 
 
+``` r
+### your code here
+```
 
 **9c.** Plot your data.
 
 
+``` r
+### your code here
+```
 
 **9d.** Interpret your plot. What is the answer to your question?
 

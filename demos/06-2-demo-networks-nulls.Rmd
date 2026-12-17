@@ -1,34 +1,27 @@
 ## Demo: Calculating network metrics and using null models
 
+The `Safariland` matrix comes from a study of flower visits in Argentine forests. Its nine rows are plants and its 27 columns are pollinators. A cell counts the visits recorded for that pair [@VazquezSimberloff2003].
+
 ```{r}
 data(Safariland)
 net <- Safariland
 
 # Selected metrics
-networklevel(net, index=c("connectance","H2","nestedness","modularity"))
+networklevel(net, index=c("connectance","H2","modularity"))
 
 # Species roles
 specieslevel(net, index=c("degree","d"))
-
-# Null-model standardized nestedness
-
-oecosimu(net, function(x) nestedtemp(x,"NODF")$statistic,
-         method="quasiswap", nsimul=999)
 ```
 
 Interpretation tips: high \(H_2'\) means **specialized** interactions; high NODF indicates **nested** structure; high \(Q\) implies **modules** (compartments).
 
-Now to standardize using null models.
+Do species with few partners tend to visit subsets of the partners used by generalists? Convert visit counts to recorded links. Each shuffle keeps the number of partners of every plant and pollinator [@miklos2004].
 
-```{r}
-# NODF standardized with constrained nulls
-obs <- networklevel(net, index="nestedness")
-
+```{r safariland-nodf}
 set.seed(1)
-# vegan's oecosimu framework with quasiswap (fixed row & column sums)
-null_fun <- function(x) vegan::nestedtemp(x, "NODF")$statistic
-oecosimu(net>0, null_fun,
-         method = "quasiswap", nsimul = 1000)  # Miklós & Podani 2004
+links <- net > 0
+vegan::oecosimu(links, vegan::nestednodf, method = "quasiswap",
+                nsimul = 999, statistic = "statistic", alternative = "greater")
 ```
 
-
+Read the `NODF` row for the whole network. Compare the observed statistic with the mean of the shuffled networks. Is the observed overlap unusually high given the numbers of partners?

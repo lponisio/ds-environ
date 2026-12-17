@@ -55,7 +55,7 @@ As described by Greg Wilson and Software Carpentry, we can organize programming 
 
 ### Question 1: Population dynamics
 
-Logistic growth of a population: Throughout this lesson, we will successively build towards calculating the logistic growth of a population of bees in a meadow (or some less exciting vertebrate, if you prefer).
+Imagine counting nesting female bees at the same meadow each spring. Nest sites and flowers are plentiful when only ten females return. As the population grows, more bees compete for those resources. How would that change the number you expect to find next spring?
 
 A commonly used **discrete-time** equation for logistic population growth is
 
@@ -79,7 +79,7 @@ To get started, write R expressions that do the following:
 
 - 2a. Create the variable `n1` (n at t=1) and calculate its value using the logistic growth equation. Do the same for `n2` and `n3`.
 
- n(t + 1) = n(t) + r*n(t) [1 - n(t) / K]
+Your first unrounded update should give a model population of 15.4.
 
 ```{r}
 # your code here
@@ -125,7 +125,7 @@ To get started, write R expressions that do the following:
 # your code here
 ```
 
-- 4b. Imagine that each discrete time step represents one day. Create a vector `t` containing the **99 update indices** from 2 through 100. For example, `t[1]` should be 2, `t[2]` should be 3, etc. Why do we have 99 updates but 100 stored population sizes?
+- 4b. Let each time step represent one spring census. Create a vector `t` containing the **99 update indices** from 2 through 100. For example, `t[1]` should be 2, `t[2]` should be 3, etc. Why do we have 99 updates but 100 stored population sizes?
 
 ```{r}
 # your code here
@@ -133,8 +133,7 @@ To get started, write R expressions that do the following:
 
 - 4c. Set `n[1]` to the initial population size of 10, then use the logistic equation to fill in `n[2]` through `n[5]` by hand. The result for each time step depends on the population at the previous step. 
 
-Logistic growth equation:
-n(t + 1) = n(t) + r*n(t)[1 - n(t) / K]
+Each update uses the same equation as in Question 2.
 
 ```{r}
 # your code here
@@ -164,7 +163,7 @@ Exciting next step: let's automate our calculation of `n`. Building on what you 
 # your code here
 ```
 
-- 5c. Play around with the values of `r` and `K` and see how it changes the plot. What happens if you set `r` to 1.9?
+- 5c. Suppose restoration adds nest sites. Double `K`, keep `r` at 0.6, and rerun your loop. Where does the population settle? Now restore `K = 100` and try 1.9 for `r`. Describe how the population approaches that level.
 
 ```{r}
 # your code here
@@ -178,8 +177,7 @@ Exciting next step: let's automate our calculation of `n`. Building on what you 
 
 ###  Question 6: Making the model stochastic with an if statement
 
-Let's introduce some element of randomness into our logistic growth model to better represent nature. We'll model a simple "catastrophe" process, in which a catastrophe happens in 10% of the time steps that reduces the population back down to the size at n0. For example, the bees in our meadow have some probability of being sprayed by herbicide that drifts from nearby timber plantations which would kill individuals directly and through starvation (no flowers left). Build on your code from Question 4 into the box below, and do the following:
-
+Suppose a spring flood washes out nests at the meadow. In our model, each year has a 10% chance of a flood. In a flood year we reset the population to `n0`, representing the females that establish nests afterward. Start with your loop from Question 5 and the original values of `r` and `K`.
 
 - 6a. Create a variable called `cata`, for catastrophe, that will be `TRUE` if a catastrophe has occurred, and `FALSE` if it hasn't. A simple way to do this is to generate a random number using `runif(1)` (draw from a uniform 0,1 distribution once, see ?runif), which will give you a random number between 0 and 1. Check whether this number is less than 0.1 - this check will be `TRUE` 10% of the time.
 
@@ -210,8 +208,7 @@ HINT: `cata` must be generated **inside** the loop to get a new random draw on e
 
 - 7a. Finally, let's turn our logistic growth model into a function that we can reuse. Start by writing a function to calculate \(n(t+1)\). It should take \(n(t)\), `r`, and `K` as arguments and return \(n(t+1)\). 
 
-Reminder of the logistic growth equation:
- n(t + 1) = n(t) + r*n(t) [1 - n(t) / K]
+Check your function with the first update from Question 2.
  
 ```{r}
 # your code here

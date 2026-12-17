@@ -1,16 +1,14 @@
-# Version control and collaboration with git and github
+# Version control and collaboration with Git and GitHub
 
 Before we begin, make sure to [install git](https://swcarpentry.github.io/git-novice/) and create an account on github (free).
 
 [Setup your ssh key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
 
-That step is painful, but you only have to do it once ever. Don't set your key to expire quickly... or ever? ;) 
+[Set up your name and email for Git commits](https://swcarpentry.github.io/git-novice/02-setup.html)
 
-[Set up your username](https://swcarpentry.github.io/git-novice/02-setup.html)
+## Lecture summary
 
-## Lecture summary 
-
-In this lecture, we will cover a basic workflow using git and github. This chapter is based on a lesson by Software Carpentery. For our dicussion, we will further examine best practices in science, mainly, Trisos et al. 2021 Decoloniality and anti-oppressive practices for a more ethical ecology.
+In this lecture, we will cover a basic workflow using Git and GitHub. The lesson and diagrams are adapted from Software Carpentry’s [*Version Control with Git*](https://swcarpentry.github.io/git-novice/). For discussion we’ll read about credit, access, and collaboration in ecology [@Trisos2021].
 
 ### Learning objectives
 
@@ -54,7 +52,7 @@ incorporate two sets of changes into the same base document.
 
 ![](fig/git/merge.svg){alt='Multiple Versions Can be Merged'}
 
-A version control system is a tool that keeps track of these changes for us, effectively creating different versions of our files. It allows us to decide which changes will be made to the next version (each record of these changes is called a [commit](../learners/reference.md#commit)), and keeps useful metadata about them. The complete history of commits for a particular project and their metadata make up a [repository](../learners/reference.md#repository).
+A version control system is a tool that keeps track of these changes for us, effectively creating different versions of our files. It allows us to decide which changes will be made to the next version (each record of these changes is called a **commit**), and keeps useful metadata about them. The complete history of commits for a particular project and their metadata make up a **repository**.
 Repositories can be kept in sync across different computers, facilitating
 collaboration among different people.
 
@@ -110,11 +108,11 @@ collaboration among different people.
 
 ### A Simple Two-Person Git Workflow
 
-Suppose **Lauren** and **Rebecca** collaborate on the same project.
+Suppose **Lauren** and **Rebecca** share a bee survey. Lauren records in the README that each watch lasted ten minutes. Rebecca needs that detail to calculate flower visits per minute.
 
 1. **Setup**
    - Lauren creates a repository (on GitHub, or locally for this demo) and pushes an initial commit.
-   - Rebecca *clones* it to his computer.
+   - Rebecca *clones* the repository to her computer.
 
 2. **Daily Cycle (repeat)**
    - `git pull` to get the latest work.
@@ -149,7 +147,7 @@ git add .
 ### 3) `git commit -m "message"`
 Records a snapshot of the staged changes in the local repo.
 ```bash
-git commit -m "feat: Created a new function that cleans the species. names and summarizes the number of times each occurs."
+git commit -m "docs: Record the length of each flower watch"
 ```
 
 **Use it:** After staging with `git add` to save a meaningful unit of work. Use complete sentences and enough detail where you and your partner will understand exactly what you did.
@@ -165,7 +163,7 @@ Style– style or formatting change
 Perf – improves code performance
 Test– test a feature
 
-Best practices: [Conventional commits](https://gist.github.com/Zekfad/f51cb06ac76e2457f11c80ed705c95a3)
+Best practices: [Conventional commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
 ### 4) `git push`
 Uploads your local commits to the remote (e.g., GitHub).
@@ -192,11 +190,7 @@ git pull
 
 ### I cannot push my commit!? 
 
-Likely because: 
-
-- Multiple people made changes to the same file. 
-- You forgot to pull before starting to work. 
-- For this class, though this is not a great practice, save you work somewhere outside of the repo. Re-clone the repo. Continue as before. 
+Read the message Git gives you. If it says the remote contains work you don’t have yet, your partner may have pushed first. Run `git status`. With your edits committed, run `git pull --no-rebase` to bring the two histories together. If Git reports a conflict, open the named file with your partner, keep the intended text, then add and commit the resolved file. Now try `git push` again.
 
 **More advanced git** 
 
@@ -407,6 +401,8 @@ Notes:
 **How to use this section:** Read the article below (embedded) and prepare notes for the discussion prompts. Bring your answers to class.
 
 ### Article (embedded)
+Read the [published article](https://doi.org/10.1038/s41559-021-01460-w) [@Trisos2021].
+
 <div style="margin: 1rem 0;">
 <embed src="readings/reading-Trisos2021.pdf" type="application/pdf" width="100%" height="800px" />
 </div>
@@ -447,7 +443,7 @@ B. Choose two of the reflection questions and synthesize you reflections to repo
 ## Lab: Git and Github 
 
 ### Question 1
-- Clone (instead of using the zip as we did in the beginning of class) the class book.
+- Clone the [class book](https://github.com/lponisio/ds-environ). Open the folder and use `git status` to check which branch you’re on.
 
 ### Question 2 
 
@@ -459,8 +455,8 @@ B. Choose two of the reflection questions and synthesize you reflections to repo
 ### Question 3 v1 (partners)
 - Create another git repo for your final project (give it a name related to your project -[you and your partner's initials]) on github. Add your partner as a collaborator. 
 - Both partners clone the repo to their computers.  
-- One partner creates a readme file and commit their changes. push
-- The other pulls.
+- One partner creates a README with the biological question and what one observation represents. For example, are you counting individual bees or flower visits? Add, commit, and push the file.
+- The other partner pulls and finds that description on their own computer.
 - The partner that pulled creates a Topic + workflow proposal .Rmd file on their computer, and adds some ideas. add - commit - push
 - The other partner pulls, and makes some changes add - commit - push
 - Add the GE as a collaborator to the repo on github.
@@ -468,9 +464,9 @@ B. Choose two of the reflection questions and synthesize you reflections to repo
 ### Question 3 v2 (solo project)
 - Create another git repo for your final project (give it a name related to your project -[your initials]) on github. 
 - Clone the repo the repo to your computer.  
-- Creates a readme file and commit your changes. push
+- Create a README with your biological question and what one observation represents. Add, commit, and push the file.
 - Create a Topic + workflow proposal .Rmd file on your computer, and adds some ideas. add - commit - push
-- Make some changes add - commit - push
+- Add one detail a future collaborator would need, such as survey duration. Commit and push the change, then find that commit on GitHub.
 - Add the GE as a collaborator to the repo on github.
 
 

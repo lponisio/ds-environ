@@ -31,7 +31,7 @@ There are a lot of blank rows from associated taxa for individuals not caught on
 
 ```{r, subset-obs-2}
 bumbles <- bumbles[bumbles$PlantGenusSpecies != "",]
-sort(unique(bumbles$PlantGenusSpecies))
+head(sort(unique(bumbles$PlantGenusSpecies)))
 sort(unique(bumbles$GenusSpecies))
 ```
 You all are a very lucky class because it previous years there were a ton of terrible looking names.
@@ -39,7 +39,7 @@ You all are a very lucky class because it previous years there were a ton of ter
 We can explore the species in our network. These will be the vertices. 
 ```{r, explore}
 sort(table(bumbles$GenusSpecies))
-sort(table(bumbles$PlantGenusSpecies))
+head(sort(table(bumbles$PlantGenusSpecies), decreasing = TRUE))
 ```
 We have a variety of options for converting of data (which is basically an edge list) into a graph. One is to sum up our interactions but bee-plant combinations to make an bipartite adjacency matrix. Then convert that matrix to a igraph object. 
 

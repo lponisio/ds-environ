@@ -26,16 +26,16 @@ By the end, you should be able to:
 
 ###  A/B testing
 **What is A/B testing?**  
-We compare outcomes between two conditions --- **A** (control; e.g., unrestored field edges) and **B** (treatment; e.g., hedgerows) --- to estimate a causal effect on a metric such as **species richness**.
+We compare outcomes between two conditions --- **A** (control; e.g., unrestored field edges) and **B** (treatment; e.g., hedgerows) --- to compare a metric such as **species richness**. Random assignment can support a causal interpretation. When we compare existing field sites, differences in their surroundings can also affect richness.
 
 **Design & notation.** Let groups be \(g\in\{A,B\}\). For site \(i\) in group \(g\), observe outcome \(Y_{ig}\) (e.g., Shannon diversity). A simple test statistic is the **difference in means**  
 \[
  (T_{obs})= \bar{Y}_B - \bar{Y}_A 
 \]
 
-($\bar{Y}$ denotes average, pronouced y-bar)
+($\bar{Y}$ denotes average, pronounced y-bar)
 
-**Randomization/permutation test.** To obtain a finite-sample null without distributional assumptions:
+**Randomization/permutation test.** Under the null, the labels we shuffle must be exchangeable. For example, if treatment was assigned within pairs of fields, either field in each pair could have received it.
 
 1. Compute the observed statistic ($T_{obs}$)  
 
@@ -43,23 +43,39 @@ We compare outcomes between two conditions --- **A** (control; e.g., unrestored 
 
 3. Recompute ($t_{sim}$) for each shuffle to form the **empirical null**, $T_{sim}$ 
 
-4. The **two-sided p-value** is: `sum(abs(tsim) >= abs(Tobs))/nsim` or equivalently `mean(abs(T_perm) >= abs(T_obs))` (HINT: maybe it would be useful to write a function to use this euqation over and over again).
+4. For randomly drawn shuffles, calculate the two-sided p-value as `(1 + sum(abs(T_sim) >= abs(T_obs))) / (1 + length(T_sim))`. The extra one counts the observed arrangement. With 99 shuffles, even a result beyond every shuffled value gives `1/100` [@PhipsonSmyth2010].
 
-**Blocking and paired designs.** If sites are naturally paired (e.g., each hedgerow matched to a nearby control) or sampled across **years**, compute the statistic **within block/year**, then average across blocks. Permute **within** each block/year to preserve structure.
+**Blocking and paired designs.** If sites are naturally paired (e.g., each hedgerow matched to a nearby control) or sampled across **years**, compute the statistic **within block/year**, then average across blocks. Keep each treatment assignment together. For example, swap labels within matched pairs, and if a site has a single treatment across several years, move its whole time series together.
 
 
 ## Demo: A/B Testing with Mauna Loa CO₂
 
 > **Goal.** Use the Mauna Loa monthly CO₂ record to run a two‑sided **A/B test** with a **permutation (randomization)** test.  
 > **A** = 1960s, **B** = 2010s. Outcome: monthly change Δ ppm. We **block by month‑of‑year** to preserve seasonality.  
-> Then tackle a **an in class challenge** on seasonal amplitude (per‑year max−min).
+> Then tackle an **in-class challenge** on seasonal amplitude (per‑year max−min).
 
 
+``` r
+library("tidyverse", quietly = TRUE)
+
+# Set a seed for reproducibility of permutations
+set.seed(1)
+```
 
 ### Import CO₂ monthly data
 
 The file is in `data/co2_mm_mlo.txt` (copied with this Rmd). We skip commented header lines and parse the monthly **average** and **de‑seasonalized** series. In this file, `-9.99` and `-0.99` flag missing metadata.
 
+
+``` r
+co2 <- readr::read_table(
+    file = "data/co2_mm_mlo.txt",
+    comment = "#",
+    col_names = c("year","month","decimal_date","average","deseasonalized",
+                  "ndays","stdev_days","unc_month"),
+    na = c("-1", "-9.99", "-0.99")
+  )
+```
 
 ```
 ## 
@@ -76,6 +92,10 @@ The file is in `data/co2_mm_mlo.txt` (copied with this Rmd). We skip commented h
 ## )
 ```
 
+``` r
+glimpse(co2)
+```
+
 ```
 ## Rows: 809
 ## Columns: 8
@@ -84,7 +104,7 @@ The file is in `data/co2_mm_mlo.txt` (copied with this Rmd). We skip commented h
 ## $ decimal_date   <dbl> 1958.203, 1958.288, 1958.370, 1958.455, 1958.537, 1958.…
 ## $ average        <dbl> 315.71, 317.45, 317.51, 317.27, 315.87, 314.93, 313.21,…
 ## $ deseasonalized <dbl> 314.44, 315.16, 314.69, 315.15, 315.20, 316.21, 316.11,…
-## $ ndays          <dbl> -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,…
+## $ ndays          <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
 ## $ stdev_days     <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
 ## $ unc_month      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
 ```
@@ -94,8 +114,30 @@ The file is in `data/co2_mm_mlo.txt` (copied with this Rmd). We skip commented h
 We compute **Δ ppm** month‑to‑month and subset to the **1960s** and **2010s**. We also keep `month_name` to block permutations by month (preserving seasonality).
 
 
+``` r
+library(dplyr)
+co2_delta <- co2 %>%
+    arrange(year, month) %>%
+    mutate(
+      delta = average - dplyr::lag(average),
+      decade = floor(year / 10) * 10,
+      month_name = month.abb[month]
+    )
+```
 
 
+
+``` r
+### subset to the decades of interest (could also use filter) 
+co2_ab <- co2_delta %>%
+  filter(decade %in% c(1960, 2010), !is.na(delta))
+
+## Base R option
+## co2_ab <- subset(co2_delta, decade %in% c(1960, 2010) & !is.na(delta))
+
+co2_ab$group <- ifelse(co2_ab$decade == 1960, "A_1960s", "B_2010s")
+table(co2_ab$group)
+```
 
 ```
 ## 
@@ -108,27 +150,84 @@ We compute **Δ ppm** month‑to‑month and subset to the **1960s** and **2010s
 Our statistic: \(\Delta = \bar{\Delta}_{2010s} - \bar{\Delta}_{1960s}\). Positive values imply faster month‑to‑month increases in the 2010s.
 
 
+``` r
+## calculate the mean delta by group
+obs_means <- co2_ab %>%
+  group_by(group) %>%
+  summarize(T_obs = mean(delta))
+
+T_obs <- obs_means$T_obs[obs_means$group == "B_2010s"] - obs_means$T_obs[obs_means$group == "A_1960s"]
+T_obs
+```
+
 ```
 ## [1] 0.13175
 ```
 
+``` r
+## base R option
+## obs_means <- tapply(co2_ab$delta, co2_ab$group, mean, na.rm = TRUE)
+
+## T_obs <- obs_means["B_2010s"] - obs_means["A_1960s"]
+## names(T_obs) <- "T_obs"
+```
+
 ### Permutation test (two‑sided), **blocked by month**
 
-We permute the **group labels within each month-of-year** to preserve seasonal structure while breaking any decade effect.
+We permute the **group labels within each month-of-year** to preserve seasonal structure under the assumption that January values, for example, could exchange decade labels. Nearby months can still be correlated. Treat this shuffle as a classroom model for comparing decades.
 
+
+``` r
+perm_once_blocked <- function(df) {
+  gp <- df$group
+  for (m in unique(df$month_name)) {
+    idx <- which(df$month_name == m)
+    gp[idx] <- sample(gp[idx], replace = FALSE)
+  }
+  mean(df$delta[gp == "B_2010s"]) - mean(df$delta[gp == "A_1960s"])
+}
+
+B <- 5000
+T_star <- replicate(B, perm_once_blocked(co2_ab))
+
+# Two-sided permutation p-value
+p_perm <- (1 + sum(abs(T_star) >= abs(T_obs))) / (1 + length(T_star))
+p_perm
+```
 
 ```
-## [1] 0.0034
+## [1] 0.00359928
 ```
 
 #### Visualize the permutation null
 
+
+``` r
+tibble(T_star = T_star) %>%
+    ggplot(aes(x = T_star)) +
+    geom_histogram(bins = 40, alpha = 0.7) +
+    geom_vline(xintercept = T_obs, linetype = 2) +
+    geom_vline(xintercept = -T_obs, linetype = 2) +
+    labs(title = "Permutation null for Δ (2010s − 1960s), blocked by month",
+         x = "Permuted Δ", y = "Count") +
+    theme_minimal()
+```
+
 <img src="04-simulation-hypothesis-testing_files/figure-html/perm-plot-1.png" alt="" width="672" />
-What is your conclusion? 
-ANSWER... 
+Report the observed difference in ppm and the p-value. How unusual was the difference under this shuffle?
+
 
 
 #### Sanity check: raw Δ distributions
+
+
+``` r
+ggplot(subset(co2_ab, !is.na(delta)), aes(x = delta, fill = group)) +
+    geom_histogram(position = "identity", alpha = 0.5, bins = 30) +
+    labs(x = "Monthly change Δ ppm", y = "Count",
+         title = "Monthly CO₂ growth: 1960s vs 2010s") +
+    theme_minimal()
+```
 
 <img src="04-simulation-hypothesis-testing_files/figure-html/delta-dists-1.png" alt="" width="672" />
 
@@ -136,14 +235,41 @@ ANSWER...
 
 ### Challenge Problem — Seasonal amplitude A/B test
 
-**Question.** Is the **seasonal amplitude** (per‑year `max(average) − min(average)`) larger in the **2010s** than in the **1960s**?
+**Question.** Is the **seasonal amplitude** (per‑year `max(average) − min(average)`) different between the **1960s** and the **2010s**? Predict which decade has the larger swing before comparing the two tails.
 
 **First, make a plan:**
-1) Compute yearly amplitudes.  
+1) Use years with all 12 monthly concentrations to compute yearly amplitudes.
 2) Define A (1960s years) and B (2010s years).  
 3) Observed effect: mean(amplitude\_B) − mean(amplitude\_A).  
 4) Permutation test at the **year level** by randomly reassigning years to A/B (keeping counts fixed).
 
+
+``` r
+# Build amplitudes for complete years
+amp <- co2 %>%
+  group_by(year) %>%
+  filter(n() == 12, all(!is.na(average))) %>%
+  summarize(average = max(average) - min(average)) %>%
+  mutate(decade = floor(year / 10) * 10)
+
+amp_ab <- subset(amp, decade %in% c(1960, 2010))
+amp_ab$group <- ifelse(amp_ab$decade == 1960, "A_1960s", "B_2010s")
+
+# Observed effect
+obs_amp <- tapply(amp_ab$average, amp_ab$group, mean, na.rm = TRUE)
+T_obs_amp <- obs_amp["B_2010s"] - obs_amp["A_1960s"]
+names(T_obs_amp) <- "T_obs_amp"
+
+# Year-level permutation (keeps A/B year counts fixed)
+B <- 5000
+T_star_amp <- replicate(B, {
+  gp <- sample(amp_ab$group, replace = FALSE)
+  mean(amp_ab$average[gp == "B_2010s"]) - mean(amp_ab$average[gp == "A_1960s"])
+})
+p_two_sided_amp <- (1 + sum(abs(T_star_amp) >= abs(T_obs_amp))) / (B + 1)
+
+T_obs_amp; p_two_sided_amp
+```
 
 ```
 ## T_obs_amp 
@@ -151,11 +277,10 @@ ANSWER...
 ```
 
 ```
-## [1] 0.04
+## [1] 0.04019196
 ```
 
-What is your conclusion? 
-ANSWER... 
+Report the difference in seasonal amplitude in ppm. What does the year-level shuffle tell you about the two decades?
 
 
 ### Biodiversity metrics: α, β, γ diversity
@@ -164,10 +289,10 @@ ANSWER...
 **Richness (S or $^0$𝐷 )**
 
 - Use when: You care about how many species (checklists, conservation targets for rarity).
-- Emphasizes: Rare species heavily.
-- Caveat: Very sensitive to sampling; always pair with rarefaction (simulate the hypothetical true richness based on species accumulation with survey effort) estimators or sample-coverage standardization.
+- Counts each detected species once, whether you saw it once or fifty times.
+- Caveat: Longer surveys often detect more species. Rarefaction lets us compare expected richness at a common sampling effort.
 
-**Shannon **
+**Shannon**
 
 - \(H'=-\sum_i p_i\ln p_i\) [@Shannon1948]
 - Use when: You want a balance of richness and evenness; you care about “typical” species.
@@ -176,13 +301,13 @@ ANSWER...
 **Simpson**
 
 - \(1-\sum_i p_i^2\) [@Simpson1949]
-- Inverse Simpson $^2$𝐷=1/(\sum_i p_i^2\)
+- Inverse Simpson \(^{2}D=1/\sum_i p_i^2\)
 - Use when: You care about dominance/common species. 
 - Emphasizes: Down-weights rare species strongly.
 
 **Hill numbers** 
 
-We report Hill numbers to keep units in *effective species*:
+Hill numbers express diversity as the number of equally common species that would give the same value [@Hill1973]. Here \(p_i\) is the proportion of individuals belonging to species \(i\).
 
 - \(^{0}D\): richness (S)
 - \(^{1}D = \exp(H')\): effective species corresponding to Shannon
@@ -197,7 +322,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 
 **Common trait diversity metrics**
 
-- **Functional richness (FRic)** — volume of trait space occupied (convex hull) [@Villeger2008]. Usually trivially related to species richness ($\alpha$ diversity).
+- **Functional richness (FRic)** — volume of trait space occupied (convex hull) [@Villeger2008]. Often increases with species richness ($\alpha$ diversity).
 - **Functional evenness (FEve)** — how evenly abundances are distributed in trait space [@Villeger2008].  
 
 ![High Feve](fig/funcDiv/FEven_high.png){width=65%}
@@ -210,7 +335,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 
 ![Low FDiv](fig/funcDiv/FDiv_low.png){width=65%}
 
-- **Functional dispersion (FDis)** / **Rao’s Q** — mean distance of individuals/species to the trait centroid [@Laliberte2010; @Rao1982]. Can be thought of as Functional richness but standardized for species richness.
+- **Functional dispersion (FDis)** is the average distance to the community’s trait centroid, weighted by relative abundance. **Rao’s Q** uses the trait distance between two randomly drawn individuals [@Laliberte2010; @Rao1982].
 
 ![High FDis](fig/funcDiv/Fdis_high.png){width=65%}
 
@@ -232,7 +357,7 @@ Functional diversity: is the variation in organisms’ functional traits within 
 Traditional calculation: 
 
   1. **Multiplicative** [@Whittaker1972]: \(\beta_W = \dfrac{\gamma}{\bar{\alpha}}\) 
-  2. Additive: \(\gamma - \bar{\alpha}\)).  
+  2. Additive: \(\gamma - \bar{\alpha}\).
 
 **Community Nestedness vs. Turnover (Replacement)**
 
@@ -242,9 +367,9 @@ Traditional calculation:
   - Partitioning \(\beta\) into **turnover vs. nestedness** components clarifies processes [@Baselga2010].
 
 **Why it matters**  
-- If patterns are **nested**, filters or gradients produce orderly species loss.  
+- If communities are **nested**, ask whether a gradient could explain why some sites hold a subset of the species found at others.
 - If patterns show **turnover**, environments/resources are heterogeneous; restoration may create distinct assemblages.  
-- Elevated β with little nestedness \(\Rightarrow\) **replacement** is the dominant driver.
+- Use a turnover–nestedness partition to quantify the contribution of replacement to dissimilarity [@Baselga2010].
 
 
 ![Beta diversity from nestedness](fig/funcDiv/BetaDiversity_Partition_nest.png){width=65%}
@@ -254,7 +379,7 @@ Traditional calculation:
 
 **Multivariate dispersion workflow**
 
-1. Compute a site-by-site dissimilarity matrix (e.g., Bray–Curtis for abundance).[@Anderson2006]
+1. Compute a site-by-site dissimilarity matrix (e.g., Bray–Curtis for abundance) [@Anderson2006].
 
 ![Dissimilarity matrix](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-00.png){width=65%}
 
@@ -263,32 +388,43 @@ Traditional calculation:
 ![PCoa](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-01.png){width=65%}
 
 
-3. Compute distances of sites to their **group centroid** in the full positive-eigenvalue space.
+3. Compute distances of sites to their **group centroid** using the ordination coordinates.
 
 ![Group centroids boxplot](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-02.png){width=65%}
 
 
-4. Compare mean distances among groups via permutations of group labels (betadisper).
+4. Compare mean distances among groups with a permutation test (`vegan::permutest` on the `betadisper` result).
 
 ![Permutation](fig/funcDiv/BetaDispersion_Workflow_Anderson2006_page-03.png){width=65%}
 
 
-**What's a dissimilarly matrix?**
-A **dissimilarity matrix** (aka distance matrix) stores **pairwise differences** among *n* sites. It is an *n × n* square matrix with:
+**What’s a dissimilarity matrix?**
 
-- **Zero diagonal**: distance of each site to itself is 0.  
-- **Symmetry**: \(d(i,j) = d(j,i)\).  
-- **Scale**: often in \([0,1]\) for indices like **Bray–Curtis** (0 = identical, 1 = completely different).
+Suppose you net ten bees at each of three field margins with the same sampling effort. Before calculating anything, decide which two margins have the most similar mix of bees.
 
-We measure abundance of three bee species at three sites:
 
-| Species | Site1 | Site2 | Site3 |
-|:-------:|:-----:|:-----:|:-----:|
-| Bee_A   |   5   |   0   |   2   |
-| Bee_B   |   3   |   4   |   1   |
-| Bee_C   |   2   |   6   |   7   |
+``` r
+bee_counts <- rbind("Bombus vosnesenskii" = c(5, 0, 2),
+                    "Halictus ligatus" = c(3, 4, 1),
+                    "Apis mellifera" = c(2, 6, 7))
+colnames(bee_counts) <- c("Site 1", "Site 2", "Site 3")
+```
 
-We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\):
+
+|                    | Site 1| Site 2| Site 3|
+|:-------------------|------:|------:|------:|
+|Bombus vosnesenskii |      5|      0|      2|
+|Halictus ligatus    |      3|      4|      1|
+|Apis mellifera      |      2|      6|      7|
+
+<div class="figure">
+<img src="04-simulation-hypothesis-testing_files/figure-html/field-margin-counts-1.png" alt="Each bar is a sample of ten bees. Segment heights give the counts of each species in this hypothetical survey." width="672" />
+<p class="caption">(\#fig:field-margin-counts)Each bar is a sample of ten bees. Segment heights give the counts of each species in this hypothetical survey.</p>
+</div>
+
+In the table above, each column is one site. In a dissimilarity matrix, there is one row and one column per site. Its diagonal is zero because each site matches itself. The entries across the diagonal mirror one another because comparing site 1 with site 2 gives the same distance as comparing site 2 with site 1.
+
+We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\) [@BrayCurtis1957]:
 \[
 \mathrm{BC}(x,y) \;=\; \frac{\sum_i |x_i - y_i|}{\sum_i (x_i + y_i)} \,.
 \]
@@ -299,14 +435,14 @@ We’ll use **Bray–Curtis dissimilarity** between two sites \(x\) and \(y\):
 | Site2   |   0.5   |   0     |   0.3   |
 | Site3   |   0.5   |   0.3   |   0     |
 
-If you ever need to calculate dissimilarity in R, use the `vegdist` function in the package `vegan`. 
+For sites 2 and 3, the species counts differ by 2, 3, and 1 bees. Divide their sum by the 20 bees in those two samples to get 0.30. Does the smallest distance in the table match your prediction? In R, `vegan::vegdist(t(bee_counts))` makes this comparison with sites as rows.
 
 **When to use which dissimilarity?**
 
-- **Bray–Curtis** (abundances): robust, ignores joint absences, common for β‑diversity.  
+- **Bray–Curtis** (abundances) compares species counts. A species absent from both samples contributes nothing to the distance.
 - **Jaccard / Sørensen** (presence–absence): use when only detection/non-detection is reliable.  
 
-###  Biotic homgenization and traits
+###  Biotic homogenization and traits
 
 **Biotic homogenization** means communities become **more similar** over space or through time (i.e., **β‑diversity decreases**). In the hedgerow context, the hypothesis is that restoration **counteracts homogenization** by creating habitat heterogeneity that supports distinct species sets across sites.
 
@@ -320,6 +456,8 @@ If you ever need to calculate dissimilarity in R, use the `vegdist` function in 
 
 ## Discussion & Reflection: Ponisio et al. (2016): On-farm habitat restoration counters biotic homogenization in intensively managed agriculture 
 
+Read the [published article](https://doi.org/10.1111/gcb.13117) [@Ponisio2016].
+
 <div style="margin: 1rem 0;">
 <embed src="readings/reading-Ponisio2016.pdf" type="application/pdf" width="100%" height="800px" />
 </div>
@@ -331,11 +469,11 @@ Use short, evidence-based answers linked to the paper. Where asked, reference th
 
 1. **Core claim in one sentence.** In your own words, summarize the central finding about hedgerows and community heterogeneity (β-diversity). What *measure* of β-diversity did the study use, and why was a null-model correction necessary?
 
-2. **Trait perspective.** Define *trait evenness, dispersion, divergence* and explain what it means that mature hedgerows increased all three relative to controls. 
+2. **Trait perspective.** Choose one trait measure in Figure 4. What does it measure, and how do mature hedgerows compare with controls?
 
 3. **Ecological filter.** What evidence suggests conventional field margins act as an ecological filter on bee traits (e.g., body size, specialization, nesting)? Give one concrete example reported in the paper. 
 
-4. **Nestedness vs. replacement.** What does it mean that communities were generally *not* nested (NODF), and why does this support species **replacement** as a source of β-diversity? How might a nested pattern have changed the interpretation?
+4. **Nestedness vs. replacement.** What does it mean that communities were generally *not* nested (NODF), and what other evidence would you look for to assess species **replacement** as a source of β-diversity? How might a nested pattern have changed the interpretation?
 
 5. **Measurement choice.** The paper uses an **abundance-based dissimilarity** estimator that accounts for unseen species and then computes **multivariate dispersion** (distance to group centroid) as β-diversity. Explain why naïvely comparing average pairwise dissimilarities could be misleading without these controls.
 
@@ -347,9 +485,7 @@ Use short, evidence-based answers linked to the paper. Where asked, reference th
 
 
 
- Our goal is to reproduce the analyses in Ponisio et al. 2016, On‐farm habitat restoration counters biotic homogenization in intensively managed agriculture, [Ponisio et al. 2016](https://doi.org/10.1111/gcb.13117)
-
-Specifically, we are going to reproduce Figure 4 panels a-b, where we examine whether the bees at hedgerows (restored habitat) and controls (weedy field margins that would have a hedgerow) are random subset of the species pool.
+Do restored hedgerows and weedy field margins attract bees of different body sizes? We’ll use the specimen and trait data from the hedgerow study and compare our results with Figure 4a–b. The study randomized individuals from the regional pool. Our simpler classroom test shuffles habitat labels among sites sampled in the same year [@Ponisio2016].
 
 **Conservation/ecology Topics** 
 
@@ -369,12 +505,27 @@ Specifically, we are going to reproduce Figure 4 panels a-b, where we examine wh
 
 - AB testing, simulating the null hypothesis 
 - Calculate empirical p-values
-- Hypothesis testings: reject or accept our null hypothesis
+- Interpret the observed trait means relative to a null distribution
 
 -------------------------------
 
 
+``` r
+# Load necessary libraries in R
+library(tidyverse)
 
+# For reproducibility purposes
+set.seed(123)
+```
+
+
+``` r
+## read in the specimen data 
+spec <- read.csv("data/specimens-complete.csv")
+
+## explore the columns
+str(spec)
+```
 
 ```
 ## 'data.frame':	186842 obs. of  40 variables:
@@ -423,10 +574,18 @@ Specifically, we are going to reproduce Figure 4 panels a-b, where we examine wh
 Each row is a uniquely identified insect specimen and all of it's attributes. If we explore the species ID-related columns in more depth, we can see that there are many different types of insects in addition to bees. There are also some specimens that have never been IDed (missed data is a blank cell in these case). 
 
 
+``` r
+unique(spec$Order)
+```
+
 ```
 ##  [1] "Diptera"     "Hymenoptera" "Coleoptera"  "Hemiptera"   "Lepidoptera"
 ##  [6] ""            "Araneae"     "Orthoptera"  "Odonata"     "Homoptera"  
 ## [11] "Mantodea"
+```
+
+``` r
+unique(spec$Family)
 ```
 
 ```
@@ -435,6 +594,10 @@ Each row is a uniquely identified insect specimen and all of it's attributes. If
 ## [11] "Chrysididae"  "Andrenidae"   "Hesperiidae"  "Formicidae"   "Crabronidae" 
 ## [16] "Tachinidae"   "Sphecidae"    "Conopidae"    "Ulidiidae"    "Cicadellidae"
 ## [21] "Chloropidae"  "Simuliidae"   "Melittidae"   "Pipunculidae" "Papilionidae"
+```
+
+``` r
+sort(unique(spec$GenusSpecies))
 ```
 
 ```
@@ -797,404 +960,100 @@ Keep the data object named spec (i.e., don't create a new name for the subsetted
 HINT: %in% maybe useful, or remember how to string together Booleans in 'dplyr'.  
 
 
+``` r
+### The dimensions of the subsetted data should be 99097 by 40
+# dim(spec)
+```
 
 - 1b. Now take a look at the site statuses, or the site "treatments",
 
 
 
-This data include many more site treatments than we need to reproduce the publication because it includes all of the sites ever surveyed in this landscape. We don't really care about the restored sites (that is the year the hedgerow was planted so they are between a hedgerow and a control). We don't have many "natural" sites  (we couldn't find any). Forbs are hedgerows with additional forb plantings, also not what we need.  
+These data include many more site treatments than we need to reproduce the publication because it includes all of the sites ever surveyed in this landscape. We don't really care about the restored sites (that is the year the hedgerow was planted so they are between a hedgerow and a control). We don't have many "natural" sites  (we couldn't find any). Forbs are hedgerows with additional forb plantings, also not what we need.
 
-- 1c. Subset only to mature hedgerows and controls (weedy field margins). We also only care about the "hand-netted" data (the column 'NetPan') and female bees ('Sex') (male bees don't collect pollen). Do all of this subsetting in one call to filter (you will need to combine your comparisons using & or |. 
+- 1c. Keep females caught by hand net at mature hedgerows and controls. Use one call to `filter()`. Look at the values in `SiteStatus`, `NetPan`, and `Sex` first so you know how each category was recorded.
 
 Similar to before keep the name of the data the same. The publication also includes the maturing sites, but we are going to make our lives a little easier by keeping our analysis to two treatments. 
 
 
+``` r
+### The dimensions of the subsetted data should be 8810 by 40.
+# dim(spec)
+```
 
 - 1d. Lastly, drop all the random columns we don't care about. All we want to keep are "UniqueID", "GenusSpecies", "Site", "SiteStatus" and "Year". 
 
 
+``` r
+### let's drop all the random columns we don't care about
+```
 
 ### Demo: Joining data 
 
 Next, we want to add in species traits. 
 
 
-
-We will often find ourselves in a situation where we want to combine two datasets by some shared column. In dyplyr, mutating joins add columns from y to x, matching observations based on the keys. There are four mutating joins: the inner join, and the three outer joins.
-
-- Inner join: An inner_join() only keeps observations from x that have a matching key in y. The most important property of an inner join is that unmatched rows in either input are not included in the result, so data is dropped. 
-
-
-```
-##    x y
-## 1  1 2
-## 2  2 2
-## 3  3 2
-## 4  4 2
-## 5 NA 2
+``` r
+### load the traits table, this includes traits for all the bees
+traits <- read.csv('data/bee.csv')
 ```
 
-```
-##   x z
-## 1 1 3
-## 2 2 3
+Imagine netting three bees and looking up their traits. We have a size for the bumble bee, but our tiny lookup table has no size for the sweat bee.
+
+
+``` r
+catch <- data.frame(bee = c("Bombus", "Bombus", "Halictus"))
+sizes <- data.frame(bee = c("Bombus", "Osmia"), size_mm = c(4, 2))
+
+inner_join(catch, sizes, by = "bee")
 ```
 
 ```
-## Joining with `by = join_by(x)`
+##      bee size_mm
+## 1 Bombus       4
+## 2 Bombus       4
+```
+
+``` r
+left_join(catch, sizes, by = "bee")
 ```
 
 ```
-## [1] 2 3
+##        bee size_mm
+## 1   Bombus       4
+## 2   Bombus       4
+## 3 Halictus      NA
 ```
 
-```
-##   x y z
-## 1 1 2 3
-## 2 2 2 3
-```
-
-- Outer joins: The three outer joins keep observations that appear in at least one of the data frames:
-
-- A left_join() keeps all observations in x.
-
-
-```
-##   x y
-## 1 1 2
-## 2 2 2
-## 3 3 2
-## 4 4 2
-## 5 5 2
-## 6 6 2
-```
-
-```
-##   x z
-## 1 1 3
-## 2 2 3
-## 3 3 3
-## 4 4 3
-## 5 5 3
-## 6 6 3
-```
-
-```
-## Joining with `by = join_by(x)`
-```
-
-```
-## [1] 100   3
-```
-
-```
-##   x y z
-## 1 1 2 3
-## 2 2 2 3
-## 3 3 2 3
-## 4 4 2 3
-## 5 5 2 3
-## 6 6 2 3
-```
-
-- A right_join() keeps all observations in y.
-
-
-```
-##   x y
-## 1 1 2
-## 2 2 2
-## 3 3 2
-## 4 4 2
-## 5 5 2
-## 6 6 2
-```
-
-```
-##   x z
-## 1 1 3
-## 2 2 3
-## 3 3 3
-## 4 4 3
-## 5 5 3
-## 6 6 3
-```
-
-```
-## Joining with `by = join_by(x)`
-```
-
-```
-## [1] 10  3
-```
-
-```
-##   x y z
-## 1 1 2 3
-## 2 2 2 3
-## 3 3 2 3
-## 4 4 2 3
-## 5 5 2 3
-## 6 6 2 3
-```
-
-- A full_join() keeps all observations in x and y.
-
-
-```
-##       x y
-## 1     1 2
-## 2     2 2
-## 3     3 2
-## 4     4 2
-## 5     5 2
-## 6     6 2
-## 7     7 2
-## 8     8 2
-## 9     9 2
-## 10   10 2
-## 11   11 2
-## 12   12 2
-## 13   13 2
-## 14   14 2
-## 15   15 2
-## 16   16 2
-## 17   17 2
-## 18   18 2
-## 19   19 2
-## 20   20 2
-## 21   21 2
-## 22   22 2
-## 23   23 2
-## 24   24 2
-## 25   25 2
-## 26   26 2
-## 27   27 2
-## 28   28 2
-## 29   29 2
-## 30   30 2
-## 31   31 2
-## 32   32 2
-## 33   33 2
-## 34   34 2
-## 35   35 2
-## 36   36 2
-## 37   37 2
-## 38   38 2
-## 39   39 2
-## 40   40 2
-## 41   41 2
-## 42   42 2
-## 43   43 2
-## 44   44 2
-## 45   45 2
-## 46   46 2
-## 47   47 2
-## 48   48 2
-## 49   49 2
-## 50   50 2
-## 51   51 2
-## 52   52 2
-## 53   53 2
-## 54   54 2
-## 55   55 2
-## 56   56 2
-## 57   57 2
-## 58   58 2
-## 59   59 2
-## 60   60 2
-## 61   61 2
-## 62   62 2
-## 63   63 2
-## 64   64 2
-## 65   65 2
-## 66   66 2
-## 67   67 2
-## 68   68 2
-## 69   69 2
-## 70   70 2
-## 71   71 2
-## 72   72 2
-## 73   73 2
-## 74   74 2
-## 75   75 2
-## 76   76 2
-## 77   77 2
-## 78   78 2
-## 79   79 2
-## 80   80 2
-## 81   81 2
-## 82   82 2
-## 83   83 2
-## 84   84 2
-## 85   85 2
-## 86   86 2
-## 87   87 2
-## 88   88 2
-## 89   89 2
-## 90   90 2
-## 91   91 2
-## 92   92 2
-## 93   93 2
-## 94   94 2
-## 95   95 2
-## 96   96 2
-## 97   97 2
-## 98   98 2
-## 99   99 2
-## 100 100 2
-```
-
-```
-##       x z
-## 1     1 3
-## 2     2 3
-## 3     3 3
-## 4     4 3
-## 5     5 3
-## 6     6 3
-## 7     7 3
-## 8     8 3
-## 9     9 3
-## 10   10 3
-## 11  100 3
-## 12  101 3
-## 13  102 3
-## 14  103 3
-## 15  104 3
-## 16  105 3
-## 17  106 3
-## 18  107 3
-## 19  108 3
-## 20  109 3
-## 21  110 3
-## 22  111 3
-## 23  112 3
-## 24  113 3
-## 25  114 3
-## 26  115 3
-## 27  116 3
-## 28  117 3
-## 29  118 3
-## 30  119 3
-## 31  120 3
-## 32  121 3
-## 33  122 3
-## 34  123 3
-## 35  124 3
-## 36  125 3
-## 37  126 3
-## 38  127 3
-## 39  128 3
-## 40  129 3
-## 41  130 3
-## 42  131 3
-## 43  132 3
-## 44  133 3
-## 45  134 3
-## 46  135 3
-## 47  136 3
-## 48  137 3
-## 49  138 3
-## 50  139 3
-## 51  140 3
-## 52  141 3
-## 53  142 3
-## 54  143 3
-## 55  144 3
-## 56  145 3
-## 57  146 3
-## 58  147 3
-## 59  148 3
-## 60  149 3
-## 61  150 3
-## 62  151 3
-## 63  152 3
-## 64  153 3
-## 65  154 3
-## 66  155 3
-## 67  156 3
-## 68  157 3
-## 69  158 3
-## 70  159 3
-## 71  160 3
-## 72  161 3
-## 73  162 3
-## 74  163 3
-## 75  164 3
-## 76  165 3
-## 77  166 3
-## 78  167 3
-## 79  168 3
-## 80  169 3
-## 81  170 3
-## 82  171 3
-## 83  172 3
-## 84  173 3
-## 85  174 3
-## 86  175 3
-## 87  176 3
-## 88  177 3
-## 89  178 3
-## 90  179 3
-## 91  180 3
-## 92  181 3
-## 93  182 3
-## 94  183 3
-## 95  184 3
-## 96  185 3
-## 97  186 3
-## 98  187 3
-## 99  188 3
-## 100 189 3
-## 101 190 3
-## 102 191 3
-## 103 192 3
-## 104 193 3
-## 105 194 3
-## 106 195 3
-## 107 196 3
-## 108 197 3
-## 109 198 3
-## 110 199 3
-## 111 200 3
-```
-
-```
-## Joining with `by = join_by(x)`
-```
-
-```
-## [1] 200   3
-```
-
-```
-##   x y z
-## 1 1 2 3
-## 2 2 2 3
-## 3 3 2 3
-## 4 4 2 3
-## 5 5 2 3
-## 6 6 2 3
-```
-
-Class discussion: What type of join do we want to use to to combine the individual bee data with their traits? 
+Which join keeps all three specimens? What does `NA` tell you about the sweat bee? A `right_join()` would keep every row of the size table, and a `full_join()` would keep every bee in either table. These sizes are made up for practice. In the study we’ll match on species and use intertegular distance (the distance between the wing bases) as a measure of body size.
 
 ### Question 2
 
-- 2a. Join the trait data to the individual bee data. Before joining the data, subset the trait to only the bee IDs ('GenusSpecies'), body size ('MeanITD'), floral specialization ('d').  Call the joined data spec.traits
+- 2a. Keep `GenusSpecies`, `MeanITD`, and floral specialization (`d`) from the trait table. Join by `GenusSpecies` so every specimen stays in the data. Call the result `spec.traits`.
 
 
 
+``` r
+### your code here
+
+### The dimensions should be 8810    7
+# dim(spec.traits)
+```
 
 - 2b. How many specimens are missing body size data? 
 HINT: the function 'is.na()' may be useful.
 EXTRA HINT: Remember the TRUEs are counted as 1s in R.
 
 
+``` r
+### your code here
+```
 
 - 2c. What are the unique species names missing body size data. 
 
+``` r
+### your code here
+```
 
 - 2d. These were relatively rare species that didn't have enough individuals to accurately estimate body size. Since we cannot do much with them, go ahead and drop them. Keep the data named spec.traits. You can use the tools we have learned in dyplyr, or just clever indexing. 
 
@@ -1203,54 +1062,98 @@ EXTRA HINT: Remember that ! reverses TRUEs and FALSEs (so TRUE because FALSE and
 
 EXTRA EXTRA HINT: If you decide to use indexing, remember that when we index a 2D object we need to specify the indexes of the rows and columns. 
 
+``` r
+### your code here
+
+### The dimensions should be 8634 7
+# dim(spec.traits)
+```
 
 ### Lab Question 3
 
-- 3a. Use 'group_by' and 'summarize' to calculate the average body size and specialization for each site, year, site status combination. Create a new object called sys.traits
+- 3a. Use `group_by()` and `summarize()` to calculate the average body size and specialization for each site, year, site status combination. Create a new object called `sys.traits`. Use `table(sys.traits$Year, sys.traits$SiteStatus)` to see which years include both habitats. Keep those years for the shuffle so each year contributes to both habitat means.
 
 
+``` r
+### your code here
+```
 
 - 3b. Visualize this data with a histograms for each trait.
 HINT: 'geom_histogram()' is the function that makes histograms, and it only needs an x aesthetic. 
 
+``` r
+### body size
+### your code here
+```
 
 
 
-- 3c. Describe what you see.
+``` r
+### Specialization
+### your code here
+```
+- 3c. What does one observation in each histogram represent? Identify a range of body sizes common among the site-year means.
 -- ANSWER: 
 
 ### Demo: Do the bees at hedgerows and weedy field margins (controls) have the same distribution of traits? 
 
-- Null hypothesis: Mature hedgerows and weedy field margins (controls) support bees with similar traits, so the average trait values at hedgerows and controls is similar. 
-- Alternative hypothesis: The traits at mature hedgerows and controls are not the same. 
- a) Mature hedgerows have large bees and more specialized bees than would be expected if we were sampling randomly from the regional species pool. 
- b) Controls  have smaller bees and more generalized bees than would be expected if we were sampling randomly from the regional species pool.
+Under our classroom null, habitat labels are exchangeable among the sampled sites within a year. Each site-year keeps its measured trait means. We predict larger, more specialized bees at hedgerows and smaller, more generalized bees at controls. Decide which tail of the distribution corresponds to each prediction.
 
-
-In the study, we tested the hypothesis above by creating a null distribution of average trait values by shuffling individuals across sites within a year. This enabled us to constrain species abundance and richness at a site while changing the identity of the individuals. Creating this type of custom null model is a bit out of the scope of what we know how to do at this point in the class, so instead we will simplify our problem by shuffling the treatment columns (mature hedgerow vs. control) across sites within a year. We will then take the average trait value for the randomized data to calculate the null expectation of controls b
+Some sites were sampled in several years. Shuffling each year separately treats those site-years as independent across years. Keep that assumption in mind when comparing your classroom result with the paper.
 
 **Step 0**: Let's first try to do our randomization with 1 year of data then work out way up. 
 
+``` r
+## Let's pick 2013, it was a nice year.
+year1 <- sys.traits %>%
+  filter(Year == 2013)
+
+head(year1)
+```
 
 **Step 1:**Shuffle the treatment column
 
 
+``` r
+## step 1) year1.sample shuffles a column
+
+year1.shuffle <-  sample(year1$SiteStatus, 
+                         nrow(year1), replace=FALSE)
+
+year1.shuffle
+```
 
 **Step 2:** Add the shuffled column back on to the table
 
+``` r
+year1$ShuffleSiteStatus <-  year1.shuffle
+head(year1)
+```
 
 **Step 3:** Take the mean of the simulated data.
 
 
+``` r
+shuffle.traits <- year1 %>%
+  group_by(Year, ShuffleSiteStatus) %>%
+  summarise(d=mean(d), 
+            MeanITD = mean(MeanITD))
+```
 
 ### Lab Question 4
 
 - 4a. Combine Steps 1-3 into a function: Now that we have worked through all the steps with one year, write a function that takes yr and sys.traits. Don't forget to add a nice annotation in the first few line describing what the function does. Call your function 'randomizeTraits'
 
 
+``` r
+# randomizeTraits <- ...
+```
 
 - 4b.  Test out your function on a 2013. Run your function a few times. Do the mean values for the traits change? Why? 
 
+``` r
+### your code here
+```
 -- ANSWER: 
 
 ### Question 5
@@ -1259,6 +1162,10 @@ Now we want to use our function on each year of data and save our results. The p
 - 5a. We will want to loop over the different years in the data. Start by creating a vector of the unique year values, call it 'years'. It would be nice to sort that vector as well so that the years are in order. 
 
 
+``` r
+### your code here
+# years <- ...
+```
 
 - 5b. We will do this together in class, but first try to think it through.
 
@@ -1268,10 +1175,16 @@ HINT: If you do as I suggested above, you will not want to include year one in y
 
 
 
+``` r
+# random.traits <- ...
+```
 
 - 5c. Take the mean body size and specialization for each site status across years of that simulated full dataset, call it mean.years
 
 
+``` r
+# mean.years <- ...
+```
 
 - 5d. Now combine all the steps above into a single function called repRandomComm that:
 - shuffles year 1 using the randomizeTraits function
@@ -1283,61 +1196,91 @@ It should have two arguments years and sys.traits
 NOTE: It isn't A+ to have argument names be the same as objects in your Global Environment (can you think of why?), but sometimes argument names can just too silly if you keep trying to tweak them. Let's just be kinda A- with our naming to avoid confusion. 
 
 
+``` r
+### your code here
+```
 
 Try out your function! 
 
 
+``` r
+### your code here
+```
 
-- 5d. Last step! Run your randomization 100 times using a for loop. Similar to our above for loop, it was helpful to run the randomization once to get the format of the dataframe correct, then just rbind the rest of the iterations onto that. 
+- 5e. Last step! Run your randomization 100 times using a for loop. Similar to our above for loop, it was helpful to run the randomization once to get the format of the dataframe correct, then just rbind the rest of the iterations onto that.
 
 
+``` r
+### The dimensions should be 200 3 (two rows are created each iteration)
+# dim(randomized.comms)
+```
 
 ###  Demo: Interpreting the results
 To determine whether our randomized communities have similar trait values as our observed communities, we will calculate an empirical p-value. 
 
-Empirical p-value is calculated as the number of permutation tests with a 'more extreme' (larger or smaller, depending on the null hypothesis) observed test statistic. 
-
-In our case, our test statistic is the mean body size (MeanITD) and mean specialization (d). 
-
-We will start by calculating our observed test statistic for both traits. 
+For each habitat, compare its observed mean with one simulated mean per shuffle. Give years equal weight in both calculations, just as you did in Question 5c.
 
 
+``` r
+obs.means.yr <- sys.traits %>%
+  group_by(Year, SiteStatus) %>%
+  summarise(d=mean(d), 
+            MeanITD = mean(MeanITD))
+
+obs.means <- obs.means.yr %>%
+  group_by(SiteStatus) %>%
+  summarise(d=mean(d), 
+            MeanITD = mean(MeanITD))
+
+
+obs.means 
+```
 
 To visualize our observed data in relation to our randomized data, we will plot a histogram of our simulated data and add a vertical line for our observed data. 
 
 
-Our observed data looks quite different than our randomized data! 
-
-If our null hypothesis that bees at mature hedgerows and controls have similar traits is true what is the probability we get bees as small as we did at the controls? Let's calculate that probability. We need to calculate how many times we got values equal to or more extreme than our observed value when we randomized the treatments (mature hedgerow, control) in the data.
-
-Remember that we can sum the TRUEs. 
-
-
-This is our empirical p-value. That is a pretty low probability that we would get our observed statistic if the null hypothesis (the traits in mature and control communities the same) was true. 
-
-We generally reject our null hypothesis if our p-value is less than 0.05.  We can therefore reject our null hypothesis. 
-
-Now for the mature communities: 
+``` r
+ggplot(randomized.comms, aes(x=MeanITD, fill=ShuffleSiteStatus)) +
+  geom_histogram() +
+    geom_vline(data = obs.means,
+    mapping =aes(xintercept = MeanITD, linetype = SiteStatus))
+```
+For controls, count shuffles with a mean body size as small as the observed control mean. For hedgerows, count shuffles with a mean at least as large as the observed hedgerow mean. Include the observed arrangement once in each calculation [@PhipsonSmyth2010].
 
 
+``` r
+control_null <- randomized.comms$MeanITD[randomized.comms$ShuffleSiteStatus == "control"]
+control_obs <- obs.means$MeanITD[obs.means$SiteStatus == "control"]
+(1 + sum(control_null <= control_obs)) / (1 + length(control_null))
 
-Again, that is a pretty low probability that we would get our observed statistic if the null hypothesis (the traits in mature and control communities the same) was true. Our p value is again less than 0.03. We can therefore reject our null hypothesis.  
+mature_null <- randomized.comms$MeanITD[randomized.comms$ShuffleSiteStatus == "mature"]
+mature_obs <- obs.means$MeanITD[obs.means$SiteStatus == "mature"]
+(1 + sum(mature_null >= mature_obs)) / (1 + length(mature_null))
+```
+
+Report the two p-values you obtained. Use your histogram to explain which body sizes were unusual under the shuffle.
 
 ###  Question 6
 
 Follow the same steps for the specialization (d)
 - 6a. Make a histogram with the randomized and observed values.
 
+``` r
+### your code here
+```
 
-- 6b.  What is the probability that bees at controls are as generalized (so small values of d) as what we observed, given then null hypothesis is true?
+- 6b.  What is the probability that bees at controls are as generalized (so small values of d) as what we observed, given the null hypothesis is true?
 
+``` r
+### your code here
+```
 
-- 6c. Do we accept or reject our null hypothesis? 
+- 6c. How strong is the evidence for lower specialization at controls?
 -- ANSWER: 
 
-- 6d.  What is the probability that bees at mature hedgerows are as specialized (so large values of d) as what we observed, given then null hypothesis is true?
+- 6d.  What is the probability that bees at mature hedgerows are as specialized (so large values of d) as what we observed, given the null hypothesis is true?
 
-- 6f. Do we accept or reject our null hypothesis? 
+- 6e. How strong is the evidence for higher specialization at mature hedgerows?
 
 -- ANSWER: 
 

@@ -67,17 +67,17 @@ Part of this lesson is a bit of a scavenger hunt for trying to understand the pu
 
 ### Demo: Evidence for Global Climate Change
 
-In this module, we will explore several of the most significant data sources on global climate change.  An introduction to these data sources can be found at NASA's [Climate Vital Signs website](http://climate.nasa.gov/vital-signs).
+In this module, we will explore several of the most significant data sources on global climate change.  An introduction to these data sources can be found at NASA's [Climate Vital Signs website](https://science.nasa.gov/earth/explore/earth-indicators/).
 
  We will begin by examining the carbon dioxide record from the Mauna Loa Observatory.
 
-**Why C02?**
+**Why CO₂?**
 
 Carbon dioxide (CO2) is an important heat-trapping (greenhouse) gas, which is released through human activities such as deforestation and burning fossil fuels, as well as natural processes such as respiration and volcanic eruptions.
 
 **Parsing tabular data**
 
-One of the most common formats we will interact with is tabular data. Tabular data is often presented in *plain text*, which is not as simple as it sounds, (as we shall see in a moment).  NASA points us to a raw data file maintained by [NOAA on one of it's FTP servers](ftp://aftp.cmdl.noaa.gov/products/trends/co2/co2_mm_mlo.txt).
+One of the most common formats we will interact with is tabular data. Tabular data is often presented in *plain text*, which is not as simple as it sounds, (as we shall see in a moment).  We’ll work with the course copy of the monthly series. [NOAA and Scripps Mauna Loa CO₂ data](https://gml.noaa.gov/ccgg/trends/data.html)
 
 So, where does this data come from? How does one measure atmospheric CO2 levels anyway?
 
@@ -103,11 +103,11 @@ Derived data often summarize raw data in some way.  For instance, global climate
 
 Real world data almost always has missing values.  Here, it is important we try to understand *why* values are missing so we know how to handle them appropriately.  If there is a systematic reason behind why data are missing (say, days where snowfall or storms made the weather station inaccessible) they could bias our analysis (underestimating extreme cold days, say).  If data are missing for an unrelated reason (the scientist is sick, or the instrument fails) then we may be more justified in simply omitting the data.  Often we cannot know the exact reason certain data are missing and this is just something we must keep in mind as a caveat to our inference. Frequently our results will be independent of missing data, and sometimes missing data can be accurately inferred from the data that is available.
 
-**Measuring C02 levels**
+**Measuring CO₂ levels**
 
 So how *are* atmospheric CO2 levels measured?
 
-Researchers shine an infrared light source of a precise intensity through dry air in a container of precisely controlled volume & pressure, ensuring a consistent number of atoms in the chamber. CO2 absorbs some of this radiation as it passes through the chamber, and then a sensor on the opposite end measures the radiation it receives, allowing researchers to calculate the amount absorbed and infer the CO2 concentration.  The data are reported in parts per million (ppm), a count of the number of CO2 molecules per million molecules of dry air.  These calculations are calibrated by comparing against chambers that are prepared using known concentrations of CO2.  For more information, see [NOAA documentation](http://www.esrl.noaa.gov/gmd/ccgg/about/co2_measurements.html).
+Researchers shine an infrared light source of a precise intensity through dry air in a container of precisely controlled volume & pressure, ensuring a consistent number of atoms in the chamber. CO2 absorbs some of this radiation as it passes through the chamber, and then a sensor on the opposite end measures the radiation it receives, allowing researchers to calculate the amount absorbed and infer the CO2 concentration.  The data are reported in parts per million (ppm), a count of the number of CO2 molecules per million molecules of dry air.  These calculations are calibrated by comparing against chambers that are prepared using known concentrations of CO2.  For more information, see [NOAA documentation](https://gml.noaa.gov/ccgg/about/co2_measurements.pdf).
 
 **Measurement uncertainty:**
 
@@ -121,7 +121,7 @@ What is the resolution of the CO2 data? Already we see our data are not the actu
 
 The `n_days` column of the data set tells us for how many days that month researchers collected data.  We see that they only started keeping track of this information in 1974, but have since been pretty diligent -- collecting data almost every day of the month (no breaks for weekends here!  What do you think accounts for the gaps?  How might you test your hypothesis?  Would these introduce bias to the monthly averages? Would that bias influence your conclusion about rising CO2 levels?)
 
-Spatially our Mauna Loa data has no aggregation -- the data is collected at only one location.  How might the data differ if it were aggregated from stations all over the globe?
+The file header describes a temporary move to Maunakea during the 2022–2023 eruption. Most months represent one observatory.  How might the data differ if it were aggregated from stations all over the globe?
 
 **Importing Data**
 
@@ -172,7 +172,7 @@ Success! We have read in the data. Celebrate! Notice that the `deseasonalized` v
 
 ### Plotting Data with `ggplot`
 
-Effective visualizations are an integral part of data science, poorly organized or poorly labelled figures can be as much a source of peril as understanding.  Nevertheless, the ability to generate plots quickly with minimal tinkering is an essential skill.  As standards for visualizations have increased, too often visualization is seen as an ends rather than a means of data analysis. See [Fox & Hendler (2011)](http://science.sciencemag.org/content/331/6018/705.short) for more discussion of this.
+Effective visualizations are an integral part of data science, poorly organized or poorly labelled figures can be as much a source of peril as understanding.  Nevertheless, the ability to generate plots quickly with minimal tinkering is an essential skill.  As standards for visualizations have increased, too often visualization is seen as an ends rather than a means of data analysis. See [Fox & Hendler (2011)](https://doi.org/10.1126/science.1197654) for more discussion of this.
 
 ```{r}
 ggplot(co2, aes(decimal_date, average)) + geom_line()
@@ -257,7 +257,7 @@ To reveal long-term trends it is frequently valuable to average out this high-fr
 
 **Moving averages**
 
-Here we use a centered 12-month window: each point summarizes roughly a year of observations around that time. Windows containing missing values are left as `NA` rather than being treated as complete years.
+Here we use a centered 12-month window: each point summarizes roughly a year of observations around that time. The red line begins later and ends earlier than the blue monthly series because the first and last months lack a full window. A missing concentration inside a window also leaves a gap.
 
 ```{r}
 co2 %>%
@@ -273,7 +273,8 @@ head(co2)
 ```{r}
 co2 %>% ggplot(aes(decimal_date)) +
   geom_line(aes(y=average), col="blue") +
-  geom_line(aes(y=annual), col="red")
+  geom_line(aes(y=annual), col="red", na.rm=TRUE) +
+  labs(x = "Year", y = "CO2 (ppm)")
 ```
 
 ## Lab questions: Exploring and visualizing data related to global climate change {#lab3-questions}
@@ -372,7 +373,7 @@ A note on the temperature file: `annual_mean` gives annual temperature **anomali
 Use the pre-downloaded `499_GRN_ANT_mass_changes.csv` file in `labs/data/`.
 
 - [Data description](https://science.nasa.gov/earth/explore/earth-indicators/ice-sheets/)
-- [Raw data source](https://science.nasa.gov/earth/explore/earth-indicators/ice-sheets/) (the supplied local file is used for the lab)
+- The first lines of the supplied file give the source, units, and reference mean for this version.
 
 **6a.** Describe the data set: what are the columns and units? Where do the numbers come from?
 
@@ -438,7 +439,7 @@ Use `sealevel.txt` from Question 7.
 ### your code
 ```
 
-**8c.** Describe the trends you observe.
+**8c.** Imagine you monitor a salt marsh. Describe the change in global mean sea level over the record, using the units in the file header. What local measurement would you need to find out how often a marsh plot floods?
 
 **ANSWER:** ...
 
@@ -447,18 +448,20 @@ Use `sealevel.txt` from Question 7.
 Circling back to our CO2 data from Mauna Loa, let's practice summarizing our data in different ways.
 
 - Demonstrate that the periodic behavior truly is seasonal
-- What month is the maximum? What is the minimum?
+- In complete years, which months most often have the highest and lowest concentrations?
 - What do you think could explain the seasonal cycle observed here?
 
 ```{r lab3_seasonality}
 ### Seasonal oscillation
 co2 %>%
   group_by(year) %>%
-  ### Note we need month[which.max] since not all years have all 12 months
+  filter(n() == 12, all(!is.na(average))) %>%
   summarise(max_month = month[which.max(average)],
             min_month = month[which.min(average)]) %>%
   pivot_longer(-year, names_to = "id", values_to = "value") %>%
-  ggplot(aes(value, fill=id)) + stat_count()
+  ggplot(aes(value)) + geom_bar() + facet_wrap(~ id, ncol = 1) +
+  scale_x_continuous(breaks = 1:12, labels = month.abb) +
+  labs(x = "Month", y = "Number of complete years")
 ```
 
 ## Extra credit

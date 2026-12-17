@@ -1,7 +1,7 @@
 ## Lab: Git and Github 
 
 ### Question 1
-- Clone (instead of using the zip as we did in the beginning of class) the class book.
+- Clone the [class book](https://github.com/lponisio/ds-environ). Open the folder and use `git status` to check which branch you’re on.
 
 ### Question 2 
 
@@ -13,8 +13,8 @@
 ### Question 3 v1 (partners)
 - Create another git repo for your final project (give it a name related to your project -[you and your partner's initials]) on github. Add your partner as a collaborator. 
 - Both partners clone the repo to their computers.  
-- One partner creates a readme file and commit their changes. push
-- The other pulls.
+- One partner creates a README with the biological question and what one observation represents. For example, are you counting individual bees or flower visits? Add, commit, and push the file.
+- The other partner pulls and finds that description on their own computer.
 - The partner that pulled creates a Topic + workflow proposal .Rmd file on their computer, and adds some ideas. add - commit - push
 - The other partner pulls, and makes some changes add - commit - push
 - Add the GE as a collaborator to the repo on github.
@@ -22,9 +22,9 @@
 ### Question 3 v2 (solo project)
 - Create another git repo for your final project (give it a name related to your project -[your initials]) on github. 
 - Clone the repo the repo to your computer.  
-- Creates a readme file and commit your changes. push
+- Create a README with your biological question and what one observation represents. Add, commit, and push the file.
 - Create a Topic + workflow proposal .Rmd file on your computer, and adds some ideas. add - commit - push
-- Make some changes add - commit - push
+- Add one detail a future collaborator would need, such as survey duration. Commit and push the change, then find that commit on GitHub.
 - Add the GE as a collaborator to the repo on github.
 
 

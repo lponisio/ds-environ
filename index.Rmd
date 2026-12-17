@@ -13,11 +13,11 @@ output:
 
 # Welcome 
 
-This book accompanies the Fall 2025 course **BI 410/510L - Data Science for the Environment**, taught by **Prof. Lauren Ponisio**. The course equips students with practical skills to reproducibly analyze environmental data.
+This book accompanies the Fall 2025 course **BI 496M / DSCI 496M - Data Science for the Environment**, taught by **Prof. Lauren Ponisio**. The course equips students with practical skills to reproducibly analyze environmental data.
 
-## Acknolwedgements 
+## Acknowledgements
 
-In the spirit of open science, many of these lessons were inspired by other courses, including [Carl Boettiger](https://www.carlboettiger.info/) (Lab 2, Climate change), [Chris Paciorek](https://www.stat.berkeley.edu/users/paciorek/)(regular expressions, debugging) [Software carpentry](https://software-carpentry.org/) (Spatial labs, git), and [Aaron Clauset](https://www.colorado.edu/faculty/clauset/)(Networks).
+In the spirit of open science, many of these lessons were inspired by other courses, including [Carl Boettiger](https://www.carlboettiger.info/) (climate lab), [Chris Paciorek](https://www.stat.berkeley.edu/users/paciorek/) (regular expressions and debugging), [Software Carpentry](https://software-carpentry.org/) (spatial labs and Git), and [Aaron Clauset](https://www.colorado.edu/faculty/clauset/) (networks).
 
 ```{r book_setup, include=FALSE}
 # Packages are installed once using scripts/install_packages.R, NOT during

@@ -1,9 +1,12 @@
+fig:co2-seasonal-comparison
+fig:field-margin-counts
+fig:visitor-counts
 fig:unnamed-chunk-7
 welcome
-acknolwedgements
+acknowledgements
 syllabus
 course-overview
-the-7-fundamentals-wilson
+the-7-fundamentals
 coding-tools-and-practices
 weekly-topics-and-readings
 assignments-and-grading
@@ -19,7 +22,7 @@ functions-and-operators
 core-data-structures
 comparisons-and-boolean-logic
 control-flow-if-and-for
-the-apply-family-vectorized-repetition
+the-apply-family-repeating-a-calculation
 writing-your-own-functions
 combining-steps-with-pipes
 r-vs.-python-a-quick-orientation
@@ -38,7 +41,7 @@ exponential-population-growth-model
 simulate-plot-a-single-scenario
 compare-two-growth-rates
 in-class-challenge
-discussion-reflection-reproducible-research-alston-rick-2020
+discussion-reflection-reproducible-research-alston-rick-2021
 preclass-reflection-please-submit-short-answers-via-canvas
 inclass-smallgroup-prompts
 lab-programming-key-concepts
@@ -59,6 +62,7 @@ demo-introduction-to-the-tidyverse
 data-wrangling
 reshaping-data-with-tidyr-from-wide-to-long-and-back
 data-visualization
+where-does-the-seasonal-cycle-go
 common-types-of-visualizations
 fun-graph-references
 discussion-reflection-coding-best-practices
@@ -104,7 +108,7 @@ challenge-problem-seasonal-amplitude-ab-test
 biodiversity-metrics-α-β-γ-diversity
 functional-diversity-trait-based
 beta-diversity-among-site-turnover
-biotic-homgenization-and-traits
+biotic-homogenization-and-traits
 discussion-reflection-ponisio-et-al.-2016-on-farm-habitat-restoration-counters-biotic-homogenization-in-intensively-managed-agriculture
 preclass-reflection-please-submit-short-answers-via-canvas-2
 lab-do-the-bees-at-hedgerows-and-weedy-field-margins-controls-have-the-same-distribution-of-traits
@@ -150,6 +154,7 @@ demo-linear-algebra-for-networks
 in-class-challenge-matrix-vector-multiplication-with-plantpollinator-data
 core-network-properties-formulas-intuition-tools
 demo-calculating-network-metrics-and-using-null-models
+read-the-nodf-row-for-the-whole-network.-compare-the-observed-statistic-with-the-mean-of-the-shuffled-networks.-is-the-observed-overlap-unusually-high-given-the-numbers-of-partners
 network-visualization
 demo-create-a-graph-from-oba-data-visualize-it
 in-class-visualization-challange-1.

@@ -2,7 +2,7 @@
 
 ## Lecture summary
 
-This chapter builds a foundation for writing clear, reliable R code you can reuse across labs and projects. In lab we will practice these skills and discuss the weekly reading, Alston and Rick (2020), *A Beginner's Guide to Conducting Reproducible Research* [@AlstonRick2020].
+This chapter builds a foundation for writing clear, reliable R code you can reuse across labs and projects. In lab we will practice these skills and discuss the weekly reading, *A Beginner's Guide to Conducting Reproducible Research* [@AlstonRick2021].
 
 ###  Learning objectives
 
@@ -82,7 +82,17 @@ In R, **indexing starts at 1**, not 0. Use `x[1]` for the first element and `x[l
 
 Comparisons produce **logical** values: `TRUE` or `FALSE`. Operators include `>`, `>=`, `==` (equal), and `!=` (not equal); combine element-by-element comparisons with `&` (and) or `|` (or). Use `!` to negate a condition. Do not confuse `=` or `<-` (assignment) with `==` (testing equality).
 
-Logical vectors are powerful because they can select observations. For example, if `counts <- c(10, 75, 43, 90)`, then `counts > 50` identifies which values exceed 50 and `counts[counts > 50]` returns only those values. `sum(counts > 50)` counts the matching observations because `TRUE` contributes 1 and `FALSE` contributes 0. A comparison involving missing data (`NA`) can itself produce `NA`, so a missing value is not automatically the same as `FALSE`. 
+Suppose you count flower visits during four ten-minute watches of the same lupine patch. Which watches had at least five visits? Predict the result before running each line.
+
+```{r unit1-lupine-watches}
+visits <- c(2, 5, 0, 8)
+busy <- visits >= 5
+busy
+visits[busy]
+sum(busy)
+```
+
+The zero records a watch when you saw no visits. What would you enter if you missed that watch altogether? A comparison involving missing data (`NA`) can itself produce `NA`, so a missing value is not automatically the same as `FALSE`.
 
 
 ###  Control flow: `if` and `for`
@@ -92,7 +102,7 @@ Control statements direct the path of your code. Use `if (...) { ... } else { ..
 A loop changes what is done on each pass; it does not automatically store the results. We often **pre-allocate** a vector such as `n <- numeric(100)` and then fill its entries so every time step is retained. Indentation is not required by R, but consistently indenting code inside braces makes the logic much easier to read. 
 
 
-###  The *apply* family (vectorized repetition)
+###  The *apply* family (repeating a calculation)
 
 Many tasks that could be written with `for` loops can also be expressed using the *apply* family: `apply()` works across rows or columns of matrices/arrays, `lapply()` returns a list, `sapply()` attempts to simplify that result, and `mapply()` works across multiple inputs. They accept a `FUN` argument specifying which function to apply. Parallel variants such as `parallel::mclapply()` exist, but we will not need them in this unit.
 
@@ -124,14 +134,14 @@ R emerged from statistics; Python from computer science. Both are open-source an
 
 One difference for Python users: R commonly calls functions using `function(data)`, including **generic functions** such as `plot(data)` that can dispatch different methods based on the object's class. Python often uses `data.plot()` for methods. The ecological calculations are conceptually the same; the syntax and object systems differ.
 
-```{r child="demos/01-demo-fundamentals.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/01-demo-fundamentals.Rmd", echo=TRUE, error=TRUE}
 ```
 
-```{r child="demos/02-demo-exponential-growth.Rmd", echo=FALSE, error=TRUE}
+```{r child="demos/02-demo-exponential-growth.Rmd", echo=TRUE, error=TRUE}
 ```
 
 ```{r child="readings/02-reading.Rmd", echo=FALSE, error=TRUE}
 ```
 
-```{r child="labs/02-lab_populations_student.Rmd", echo=FALSE, error=TRUE}
+```{r child="labs/02-lab_populations_student.Rmd", echo=TRUE, error=TRUE}
 ```

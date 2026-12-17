@@ -7,12 +7,14 @@ The course develops hands-on coding skills using spatial, temporal, species occu
 
 - Reproducible workflows
 - Hypothesis testing with simulations
-- Networks analyses
+- Network analysis
 - Regular expressions and data standardization
 - Spatial data manipulation (GIS)
 - Scientific communication and visualization
 
-## The 7 Fundamentals (Wilson)
+## The 7 Fundamentals
+
+We’ll use Greg Wilson’s seven ideas throughout the course [@SoftwareCarpentry2012]. Imagine watching a patch of lupine for ten minutes. One bee visit is an observation. A group of observations lets us ask which visitors returned most often.
 
 1. Individual things  
 2. Commands that operate on things  
@@ -28,7 +30,7 @@ The course develops hands-on coding skills using spatial, temporal, species occu
 - Git + GitHub for collaboration
 - Fundamentals of programming in R
 
-Primary outside class materials: This book, *R for Data Science* (Grolemund & Wickham), online DataCamp tutorials.
+Primary outside class materials: This book, the online [*R for Data Science*, second edition](https://r4ds.hadley.nz/) [@Wickham2023R4DS], online DataCamp tutorials.
 
 ## Weekly Topics and Readings
 
@@ -97,7 +99,7 @@ a) The introduction of the written project must be at the level that you would s
 b) The hypothesis test must include the best available statistical test using simulation, traditional statistics (linear models, generalized linear models, etc.), or machine learning. Please come to office hours if unsure of what analytic approach to take.
 c) The final project must include a programming skill that builds on or is not covered by this class that is relevant to the student’s thesis. For example:
 - Conducting and visualizing a PCoA
-- Creating a shiny ap.
+- Creating a Shiny app.
 - Creating interactive plots to explore the data
 - Advanced spatial analysis
 - Downloading climate data from PRISM
@@ -109,7 +111,7 @@ New programming skill demo: For the above new programming skill, create a RMarkd
 
 **Getting help:**
 
--Ask a friend/lab partner 
+- Ask a friend/lab partner
 - Google it (so many helpful data scientists out there)
 - Stack overflow
 - Okay to use AI as a tutor

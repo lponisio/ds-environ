@@ -3,6 +3,8 @@
 **How to use this section:** Read the article below (embedded) and prepare notes for the discussion prompts. Bring your answers to class.
 
 ### Article (embedded)
+Read the [published article](https://doi.org/10.1038/s41559-021-01460-w) [@Trisos2021].
+
 <div style="margin: 1rem 0;">
 <embed src="readings/reading-Trisos2021.pdf" type="application/pdf" width="100%" height="800px" />
 </div>

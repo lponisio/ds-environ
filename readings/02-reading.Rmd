@@ -1,7 +1,7 @@
 
-##  Discussion & Reflection — Reproducible Research Alston & Rick (2020)
+##  Discussion & Reflection — Reproducible Research Alston & Rick (2021)
 
-**Reading:** Alston, J.M. & Rick, J.A. (2020). *A Beginner’s Guide to Conducting Reproducible Research*. **Bulletin of the Ecological Society of America**, 102(2): e01801. https://doi.org/10.1002/bes2.1801
+Read [*A Beginner’s Guide to Conducting Reproducible Research*](https://doi.org/10.1002/bes2.1801) [@AlstonRick2021].
 
 <div style="margin: 1rem 0;">
 <embed src="readings/reading-Alston2020.pdf" type="application/pdf" width="100%" height="800px" />
